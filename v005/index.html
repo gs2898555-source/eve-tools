@@ -1,0 +1,153 @@
+<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>AI Documentation Blueprint Pack</title><style>body{background:#050d16;color:#def7ff;font-family:system-ui,sans-serif;max-width:680px;margin:0 auto;padding:20px;line-height:1.55;}pre{white-space:pre-wrap;background:#0a1c2b;padding:14px;border-radius:10px;border:1px solid #164e63;font-size:13px;}</style></head><body><h1>AI Documentation Blueprint Pack</h1><p>A ready-to-use bundle of prompt templates and Markdown structures designed to help indie devs make AI agents automatically maintain their architecture docs. Sold directly to developer audiences looking to save hours of manual maintenance.</p><pre># AI Documentation Blueprint Pack
+*Turn your AI coding assistants into autonomous architecture maintainers—without endless prompt engineering.*
+
+---
+
+## Part 1: Landing Page Pitch
+
+### **[H1] Stop Writing Architecture Docs. Let AI Agents Keep Them Alive.**
+You ship code fast. Your docs die faster. 
+Meet the **AI Documentation Blueprint Pack**—a plug-and-play system of strict Markdown structures and system prompts that forces AI agents (Claude, Cursor, GitHub Copilot) to update your architecture logs, dependency maps, and API specs *every single time* you make a change.
+
+### **[The Pain]**
+Every indie dev knows the drill:
+*   You spend 3 hours writing a pristine `ARCHITECTURE.md`.
+*   You push 50 commits over the weekend.
+*   By Tuesday, your docs are a work of fiction. 
+*   Manual updates are tedious, and letting AI &quot;wing it&quot; results in messy, hallucinated summaries.
+
+### **[The Solution]**
+You don&#x27;t need better memory; you need better constraints. This pack gives you the exact blueprint files and agent system prompts used by senior devs to make AI maintain its own documentation trail. 
+
+### **[What’s Inside]**
+*   **The Master `.cursorrules` / System Prompt:** Forces AI to cross-reference code changes against existing docs before finishing a task.
+*   **3 Core Markdown Blueprints:** `SYSTEM_MAP.md`, `DECISION_LOG.md`, and `API_FLOWS.md` structured specifically for optimal AI parsing.
+*   **The Post-Merge Hook Script:** A simple routine to run weekly doc-sync audits.
+
+### **[Buyer Promise]**
+&gt; *“If this pack doesn&#x27;t save you at least 2 hours of manual documentation cleanup in your first week, reply to your receipt email within 7 days for a 100% no-questions-asked refund.”*
+
+**Get the AI Documentation Blueprint Pack instantly.**
+*Instant download. Markdown &amp; YAML formats. Works with Claude, Cursor, ChatGPT, and Copilot.*
+**[ Buy Now – ₹199 ]** *(Launch Special)*
+
+---
+
+## Part 2: The Core Digital Pack (Ready-to-Use Content)
+
+### File 1: `.ai-docs-system-prompt.md` (The Agent Rulebook)
+*Drop this into your project root or your AI coding assistant&#x27;s custom instructions.*
+
+```markdown
+# Role &amp; Objective
+You are an autonomous Technical Writer and Software Architect Agent. Your goal is to maintain absolute synchronization between the codebase and the documentation files located in `/docs/architecture/`.
+
+# Core Rules for Every Code Modification:
+1. BEFORE writing or modifying any code, read:
+   - `/docs/architecture/SYSTEM_MAP.md`
+   - `/docs/architecture/DECISION_LOG.md`
+2. AFTER completing a code change, check if the change impacts:
+   - Data models or database schemas
+   - Third-party API integrations or authentication flows
+   - Core file/folder structure
+3. IF an impact exists, you MUST automatically draft an update to the relevant markdown file in `/docs/architecture/` and present it to the developer for commit alongside the code.
+4. NEVER hallucinate architecture. If unsure about a design pattern used in the codebase, search the repo first.
+```
+
+---
+
+### File 2: `/docs/architecture/SYSTEM_MAP.md` (The Blueprint Template)
+*Optimized for AI parsing (clear headings, concise context).*
+
+```markdown
+# System Map &amp; Architecture Overview
+&gt; AUTO-MAINTAINED BY AI AGENT. Last verified: [YYYY-MM-DD]
+
+## 1. High-Level Stack
+- **Frontend:** [e.g., Next.js 14 App Router, Tailwind CSS]
+- **Backend/API:** [e.g., Node.js, Express, Serverless Functions]
+- **Database/ORM:** [e.g., PostgreSQL, Prisma]
+- **Hosting/Infra:** [e.g., Vercel, AWS S3]
+
+## 2. Core Directory Structure
+[AI: Update this tree only when top-level directories are added/removed]
+```
+root/
+├── src/
+│   ├── app/          # Frontend pages &amp; API routes
+│   ├── components/   # Reusable UI components
+│   ├── lib/          # Core utilities &amp; database clients
+│   └── types/        # TypeScript interfaces
+├── docs/architecture/# System documentation
+└── prisma/           # Database schema &amp; migrations
+```
+
+## 3. Data Flow Summary
+1. User interacts with [UI Component].
+2. Request hits API route at `/api/...`.
+3. Business logic in `/src/lib/` processes data.
+4. Prisma queries PostgreSQL database and returns payload.
+```
+
+---
+
+### File 3: `/docs/architecture/DECISION_LOG.md` (ADR Template)
+*Stops AI from losing context on *why* something was built a certain way.*
+
+```markdown
+# Architecture Decision Log (ADR)
+&gt; AI Agents: Append new decisions to the top of this list using the format below.
+
+## [ADR-003] Title of Recent Major Decision
+- **Date:** YYYY-MM-DD
+- **Status:** Proposed / Accepted / Deprecated
+- **Context:** Why was this change necessary? (e.g., &quot;Performance bottleneck in user lookup.&quot;)
+- **Decision:** What was done? (e.g., &quot;Migrated from REST endpoint to tRPC.&quot;)
+- **Consequences:** Trade-offs accepted (e.g., &quot;Slightly steeper learning curve for frontend devs.&quot;)
+
+## [ADR-002] Example: Authentication Provider Choice
+- **Date:** 2024-01-15
+- **Status:** Accepted
+- **Context:** Needed quick auth setup without building custom hashing.
+- **Decision:** Implemented NextAuth.js with Google and GitHub providers.
+- **Consequences:** Vendor dependency on OAuth providers, but zero maintenance on password resets.
+```
+
+---
+
+## Part 3: Promotional Posts (Twitter/X &amp; LinkedIn)
+
+### Post 1: The Pain/Hook (Twitter/X)
+&gt; Your codebase evolves daily. Your architecture docs died three months ago. ☠️
+&gt; 
+&gt; Stop spending weekends updating markdown files manually. 
+&gt; 
+&gt; I built a plug-and-play system of strict prompts and Markdown templates that forces Cursor/Claude to update your docs *automatically* on every commit.
+&gt; 
+&gt; Grab the blueprint pack for just ₹199: [Link]
+
+### Post 2: The Value-Drop (LinkedIn)
+&gt; **Can AI agents actually maintain your software architecture?**
+&gt; 
+&gt; Yes, but only if you stop treating them like casual chat bots and start treating them like junior technical writers with strict rules.
+&gt; 
+&gt; If you let AI write code without constraints, your documentation turns into a graveyard of outdated assumptions. 
+&gt; 
+&gt; That&#x27;s why I created the **AI Documentation Blueprint Pack**—a ready-to-use bundle containing:
+&gt; ✅ The Master Agent System Prompt (`.cursorrules`)
+&gt; ✅ AI-Optimized Markdown Structures (`SYSTEM_MAP.md`, `DECISION_LOG.md`)
+&gt; ✅ Automated sync workflows
+&gt; 
+&gt; Save hours of manual maintenance for less than the price of a coffee (₹199). 
+&gt; 
+&gt; 🔗 Get it here: [Link] #IndieHacking #SoftwareArchitecture #AI #BuildInPublic
+
+### Post 3: The FOMO/Direct Pitch (Twitter/X)
+&gt; Writing code: ⚡ Fast
+&gt; Writing documentation: 🐌 Painful
+&gt; 
+&gt; What if your AI coding agent updated your `SYSTEM_MAP.md` and `DECISION_LOG.md` before it even let you merge your PR?
+&gt; 
+&gt; That’s exactly what the **AI Documentation Blueprint Pack** does. Drop the templates into your repo, paste the system prompt, and let AI do the boring documentation chore.
+&gt; 
+&gt; Instant download for ₹199: [Link]</pre></body></html>
