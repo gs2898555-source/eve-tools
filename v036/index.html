@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GLSL WebGL2 Graphics Playground & Mini-Game</title>
+    <style>
+        :root {
+            --bg-base: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --accent-cyan: #38bdf8;
+            --accent-purple: #c084fc;
+            --accent-pink: #f472b6;
+            --accent-green: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(56, 189, 248, 0.15);
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: var(--bg-card);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin: 12px 16px 0 16px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-cyan);
+            color: var(--bg-base);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+
+        main {
+            flex: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .view-section {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .view-section.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            touch-action: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .canvas-overlay-hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            font-size: 0.75rem;
+            font-family: monospace;
+            background: rgba(7, 13, 25, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(256, 256, 256, 0.1);
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            color: var(--text-muted);
+            font-size: 0.65rem;
+        }
+
+        .hud-val {
+            color: var(--accent-cyan);
+            font-weight: bold;
+        }
+
+        /* Controls Grid & Form Elements */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group.full {
+            grid-column: span 2;
+        }
+
+        label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        label span {
+            color: var(--accent-cyan);
+        }
+
+        select, input[type="range"], input[type="text"] {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            padding: 0;
+            height: 32px;
+            background: transparent;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            background: var(--bg-base);
+            border-radius: 3px;
+            border: 1px solid var(--border-color);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            margin-top: -6px;
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+            color: var(--bg-base);
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card-hover);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Editor / Code View */
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        textarea.code-editor {
+            background: #04070e;
+            color: var(--accent-cyan);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: "Fira Code", monospace, monospace;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            resize: vertical;
+            min-height: 200px;
+            outline: none;
+        }
+
+        textarea.code-editor:focus {
+            border-color: var(--accent-purple);
+        }
+
+        /* Mini-Game View */
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .stat-box {
+            background: var(--bg-base);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-title {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--accent-pink);
+            margin-top: 2px;
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 30px;
+            border: 1px solid var(--accent-cyan);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .info-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .info-text b {
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">GL</div>
+            <h1>GLSL Playground</h1>
+        </div>
+        <div class="header-actions">
+            <button class="icon-btn" id="soundToggle" title="Toggle Sound">🔊</button>
+            <button class="icon-btn" id="resetBtn" title="Reset Settings">↺</button>
+        </div>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="playground">Shader Lab</button>
+        <button class="tab-btn" data-tab="game">Mini-Game</button>
+        <button class="tab-btn" data-tab="editor">GLSL Code</button>
+    </div>
+
+    <main>
+        <!-- PLAYGROUND SECTION -->
+        <section id="playground" class="view-section active">
+            <div class="card">
+                <div class="canvas-container">
+                    <canvas id="shaderCanvas"></canvas>
+                    <div class="canvas-overlay-hud">
+                        <div class="hud-item">
+                            <span class="hud-label">FPS</span>
+                            <span class="hud-val" id="fpsVal">60</span>
+                        </div>
+                        <div class="hud-item">
+                            <span class="hud-label">RENDER</span>
+                            <span class="hud-val">WebGL2</span>
+                        </div>
+                        <div class="hud-item">
+                            <span class="hud-label">TOUCH</span>
+                            <span class="hud-val" id="touchCoord">0.0, 0.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls-grid">
+                    <div class="control-group full">
+                        <label>Shader Effect <span id="effectLabel">Raymarching Plasma</span></label>
+                        <select id="shaderPreset">
+                            <option value="plasma">Plasma Tunnel</option>
+                            <option value="julia">Julia Fractal Glow</option>
+                            <option value="wave">Cybernetic Waves</option>
+                            <option value="starfield">Warp Starfield</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Animation Speed <span id="speedVal">1.0x</span></label>
+                        <input type="range" id="speedRange" min="0" max="3" step="0.1" value="1.0">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Color Shift <span id="colorVal">3.14</span></label>
+                        <input type="range" id="colorRange" min="0" max="6.28" step="0.1" value="3.14">
+                    </div>
+
+                    <div class="control-group full">
+                        <label>Complexity / Zoom <span id="zoomVal">2.0</span></label>
+                        <input type="range" id="zoomRange" min="0.5" max="5.0" step="0.1" value="2.0">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="btn-row">
+                    <button class="btn btn-secondary" id="saveStateBtn">💾 Save State</button>
+                    <button class="btn btn-secondary" id="exportBtn">📥 Export Preset</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MINI-GAME SECTION -->
+        <section id="game" class="view-section">
+            <div class="card">
+                <div class="game-stats">
+                    <div class="stat-box">
+                        <div class="stat-title">Score</div>
+                        <div class="stat-value" id="gameScore">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">Multiplier</div>
+                        <div class="stat-value" id="gameMulti">1x</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">High Score</div>
+                        <div class="stat-value" id="gameHighScore">0</div>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="gameCanvas"></canvas>
+                    <div class="canvas-overlay-hud">
+                        <div class="hud-item">
+                            <span class="hud-label">STATUS</span>
+                            <span class="hud-val" id="gameStatusText">READY</span>
+                        </div>
+                        <div class="hud-item">
+                            <span class="hud-label">ENERGY</span>
+                            <span class="hud-val" id="gameEnergy">100%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="info-text" style="margin-top: 12px; text-align: center;">
+                    Tap or Click screen to pulse energy rings and catch glowing nodes! Avoid dark voids.
+                </p>
+
+                <div style="margin-top: 12px;">
+                    <button class="btn" id="startGameBtn">Start Game</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EDITOR SECTION -->
+        <section id="editor" class="view-section">
+            <div class="card">
+                <div class="editor-container">
+                    <label>Fragment Shader Source (WebGL2)</label>
+                    <textarea class="code-editor" id="shaderCodeInput" spellcheck="false">#version 300 es
+precision highp float;
+
+out vec4 fragColor;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_speed;
+uniform float u_color;
+uniform float u_zoom;
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    uv *= u_zoom;
+    
+    float t = u_time * u_speed * 0.5;
+    vec3 col = vec3(0.0);
+    
+    for(float i = 1.0; i < 4.0; i++) {
+        uv.x += sin(uv.y + t + i) * 0.5;
+        uv.y += cos(uv.x + t + i) * 0.5;
+        col += vec3(sin(uv.x + u_color), cos(uv.y), sin(uv.x + uv.y + t)) / i;
+    }
+    
+    fragColor = vec4(col * 0.5 + 0.5, 1.0);
+}</textarea>
+                    <button class="btn" id="compileShaderBtn">Compile & Apply Shader</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast">Notification</div>
+
+    <script>
+        // --- SOUND SYSTEM (Web Audio API) ---
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'tap') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'score') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'gameover') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(60, now + 0.4);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // --- NAVIGATION TABS ---
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+                btn.classList.add('active');
+                const target = btn.getAttribute('data-tab');
+                document.getElementById(target).classList.add('active');
+                playSound('tap');
+            });
+        });
+
+        // --- SOUND & RESET BUTTONS ---
+        const soundToggle = document.getElementById('soundToggle');
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? 'Sound Enabled' : 'Sound Muted');
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            localStorage.clear();
+            document.getElementById('speedRange').value = 1.0;
+            document.getElementById('colorRange').value = 3.14;
+            document.getElementById('zoomRange').value = 2.0;
+            document.getElementById('shaderPreset').value = 'plasma';
+            updateLabels();
+            showToast('Settings Reset to Default');
+            playSound('tap');
+        });
+
+        // --- WEBGL2 SHADER PLAYGROUND ---
+        const canvas = document.getElementById('shaderCanvas');
+        const gl = canvas.getContext('webgl2');
+
+        if (!gl) {
+            alert('WebGL2 not supported in your browser.');
+        }
+
+        const defaultVertexSource = `#version 300 es
+            in vec2 position;
+            void main() {
+                gl_Position = vec4(position, 0.0, 1.0);
+            }
+        `;
+
+        const shadersPresets = {
+            plasma: `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_speed;
+uniform float u_color;
+uniform float u_zoom;
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    uv *= u_zoom;
+    float t = u_time * u_speed * 0.4;
+    vec2 m = (u_mouse / u_resolution) * 2.0 - 1.0;
+    
+    vec3 col = vec3(0.0);
+    for(float i = 1.0; i < 5.0; i++) {
+        uv.x += sin(uv.y + t + i + m.x) * 0.4;
+        uv.y += cos(uv.x + t + i + m.y) * 0.4;
+        col += vec3(sin(uv.x + u_color + i), cos(uv.y + t), sin(uv.x + uv.y)) / i;
+    }
+    fragColor = vec4(col * 0.4 + 0.5, 1.0);
+}`,
+            julia: `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_speed;
+uniform float u_color;
+uniform float u_zoom;
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    uv *= u_zoom;
+    vec2 c = vec2(-0.7, 0.27015) + sin(u_time * u_speed * 0.2) * 0.05;
+    vec2 z = uv;
+    
+    float n = 0.0;
+    float maxIterations = 50.0;
+    for (float i = 0.0; i < 50.0; i++) {
+        if (dot(z, z) > 4.0) { n = i; break; }
+        z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+    }
+    
+    float t = n / maxIterations;
+    vec3 col = vec3(0.5 + 0.5 * sin(t * 6.28 + u_color), 0.5 + 0.5 * cos(t * 6.28 + 2.0), sin(t * 3.14));
+    if (n == 0.0) col = vec3(0.0);
+    fragColor = vec4(col, 1.0);
+}`,
+            wave: `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_speed;
+uniform float u_color;
+uniform float u_zoom;
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    uv *= u_zoom;
+    float t = u_time * u_speed;
+    
+    float d = length(uv) + sin(atan(uv.y, uv.x) * 6.0 + t) * 0.1;
+    float r = sin(d * 8.0 - t * 2.0);
+    float g = cos(d * 6.0 - t * 1.5);
+    float b = sin(d * 10.0 + u_color);
+    
+    vec3 col = vec3(r, g, b) / (d + 0.5);
+    fragColor = vec4(col, 1.0);
+}`,
+            starfield: `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_speed;
+uniform float u_color;
+uniform float u_zoom;
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy - u_resolution * 0.5) / min(u_resolution.x, u_resolution.y);
+    uv *= u_zoom;
+    float t = u_time * u_speed * 0.5;
+    
+    vec3 col = vec3(0.0);
+    for(int i = 1; i < 15; i++) {
+        float fi = float(i);
+        float p = t * fi * 0.1;
+        vec2 st = uv * (fi * 0.5);
+        col += vec3(0.05 / abs(length(st + vec2(sin(p), cos(p))) - 0.5)) * (vec3(sin(u_color + fi), cos(fi), 1.0) * 0.5 + 0.5);
+    }
+    fragColor = vec4(col, 1.0);
+}`
+        };
+
+        let currentProgram = null;
+        let positionBuffer = null;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error(gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        function initShaderProgram(gl, vsSource, fsSource) {
+            const vs = createShader(gl, gl.VERTEX_SHADER, vsSource);
+            const fs = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+            if (!vs || !fs) return null;
+
+            const program = gl.createProgram();
+            gl.attachShader(program, vs);
+            gl.attachShader(program, fs);
+            gl.linkProgram(program);
+
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                console.error(gl.getProgramInfoLog(program));
+                return null;
+            }
+            return program;
+        }
+
+        function setupGeometry() {
+            positionBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+            const positions = new Float32Array([
+                -1, -1,
+                 1, -1,
+                -1,  1,
+                -1,  1,
+                 1, -1,
+                 1,  1,
+            ]);
+            gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+        }
+
+        function compileCurrentShader(fsSource) {
+            const prog = initShaderProgram(gl, defaultVertexSource, fsSource);
+            if (prog) {
+                if (currentProgram) gl.deleteProgram(currentProgram);
+                currentProgram = prog;
+                showToast('Shader compiled successfully!');
+            } else {
+                showToast('Shader compilation error (Check console)');
+            }
+        }
+
+        setupGeometry();
+        compileCurrentShader(shadersPresets.plasma);
+
+        // --- INTERACTION CONTROLS ---
+        const speedRange = document.getElementById('speedRange');
+        const colorRange = document.getElementById('colorRange');
+        const zoomRange = document.getElementById('zoomRange');
+        const speedVal = document.getElementById('speedVal');
+        const colorVal = document.getElementById('colorVal');
+        const zoomVal = document.getElementById('zoomVal');
+        const shaderPreset = document.getElementById('shaderPreset');
+        const effectLabel = document.getElementById('effectLabel');
+        const shaderCodeInput = document.getElementById('shaderCodeInput');
+        const touchCoord = document.getElementById('touchCoord');
+
+        function updateLabels() {
+            speedVal.textContent = speedRange.value + 'x';
+            colorVal.textContent = parseFloat(colorRange.value).toFixed(2);
+            zoomVal.textContent = zoomRange.value;
+        }
+
+        shaderPreset.addEventListener('change', (e) => {
+            const key = e.target.value;
+            const code = shadersPresets[key];
+            shaderCodeInput.value = code;
+            effectLabel.textContent = shaderPreset.options[shaderPreset.selectedIndex].text;
+            compileCurrentShader(code);
+            playSound('tap');
+        });
+
+        document.getElementById('compileShaderBtn').addEventListener('click', () => {
+            compileCurrentShader(shaderCodeInput.value);
+            playSound('tap');
+        });
+
+        [speedRange, colorRange, zoomRange].forEach(input => {
+            input.addEventListener('input', updateLabels);
+        });
+
+        let mouseX = 0, mouseY = 0;
+        canvas.addEventListener('pointermove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = rect.height - (e.clientY - rect.top); // Flip Y for WebGL
+            touchCoord.textContent = `${mouseX.toFixed(0)}, ${mouseY.toFixed(0)}`;
+        });
+
+        // --- RENDER LOOP ---
+        let startTime = performance.now();
+        let frameCount = 0;
+        let lastFpsUpdate = startTime;
+        const fpsVal = document.getElementById('fpsVal');
+
+        function render(now) {
+            // Resize canvas viewport if needed
+            const displayWidth = canvas.clientWidth;
+            const displayHeight = canvas.clientHeight;
+            if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+                canvas.width = displayWidth;
+                canvas.height = displayHeight;
+                gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+            }
+
+            // FPS counter
+            frameCount++;
+            if (now - lastFpsUpdate >= 1000) {
+                fpsVal.textContent = Math.round((frameCount * 1000) / (now - lastFpsUpdate));
+                frameCount = 0;
+                lastFpsUpdate = now;
+            }
+
+            if (currentProgram) {
+                gl.useProgram(currentProgram);
+
+                // Uniforms
+                gl.uniform2f(gl.getUniformLocation(currentProgram, "u_resolution"), canvas.width, canvas.height);
+                gl.uniform1f(gl.getUniformLocation(currentProgram, "u_time"), (now - startTime) * 0.001);
+                gl.uniform2f(gl.getUniformLocation(currentProgram, "u_mouse"), mouseX, mouseY);
+                gl.uniform1f(gl.getUniformLocation(currentProgram, "u_speed"), parseFloat(speedRange.value));
+                gl.uniform1f(gl.getUniformLocation(currentProgram, "u_color"), parseFloat(colorRange.value));
+                gl.uniform1f(gl.getUniformLocation(currentProgram, "u_zoom"), parseFloat(zoomRange.value));
+
+                const posAttr = gl.getAttribLocation(currentProgram, "position");
+                gl.enableVertexAttribArray(posAttr);
+                gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+                gl.vertexAttribPointer(posAttr, 2, gl.FLOAT, false, 0, 0);
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            requestAnimationFrame(render);
+        }
+        requestAnimationFrame(render);
+
+        // --- PERSISTENCE & EXPORT ---
+        document.getElementById('saveStateBtn').addEventListener('click', () => {
+            const state = {
+                preset: shaderPreset.value,
+                speed: speedRange.value,
+                color: colorRange.value,
+                zoom: zoomRange.value,
+                code: shaderCodeInput.value
+            };
+            localStorage.setItem('glsl_playground_state', JSON.stringify(state));
+            showToast('State Saved to localStorage!');
+            playSound('tap');
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            const state = {
+                preset: shaderPreset.value,
+                code: shaderCodeInput.value
+            };
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'shader-preset.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported JSON Preset!');
+            playSound('tap');
+        });
+
+        // Load saved state on boot
+        const savedState = localStorage.getItem('glsl_playground_state');
+        if (savedState) {
+            try {
+                const s = JSON.parse(savedState);
+                shaderPreset.value = s.preset || 'plasma';
+                speedRange.value = s.speed || 1.0;
+                colorRange.value = s.color || 3.14;
+                zoomRange.value = s.zoom || 2.0;
+                if (s.code) shaderCodeInput.value = s.code;
+                updateLabels();
+                compileCurrentShader(shaderCodeInput.value);
+            } catch (e) {
+                console.error("Failed to load saved state");
+            }
+        }
+
+
+        // --- MINI-GAME LOGIC (Canvas Interactive Arcade) ---
+        const gameCanvas = document.getElementById('gameCanvas');
+        const gCtx = gameCanvas.getContext('2d');
+        const gameScoreEl = document.getElementById('gameScore');
+        const gameMultiEl = document.getElementById('gameMulti');
+        const gameHighScoreEl = document.getElementById('gameHighScore');
+        const gameEnergyEl = document.getElementById('gameEnergy');
+        const gameStatusText = document.getElementById('gameStatusText');
+        const startGameBtn = document.getElementById('startGameBtn');
+
+        let gameState = 'IDLE'; // IDLE, PLAYING, GAMEOVER
+        let score = 0;
+        let multiplier = 1;
+        let energy = 100;
+        let highScore = localStorage.getItem('glsl_game_highscore') || 0;
+        gameHighScoreEl.textContent = highScore;
+
+        let player = { x: 150, y: 150, radius: 16, targetX: 150, targetY: 150 };
+        let nodes = [];
+        let particles = [];
+        let gameTime = 0;
+
+        function resizeGameCanvas() {
+            gameCanvas.width = gameCanvas.clientWidth;
+            gameCanvas.height = gameCanvas.clientHeight;
+            if (gameState === 'IDLE') {
+                player.x = gameCanvas.width / 2;
+                player.y = gameCanvas.height / 2;
+                player.targetX = player.x;
+                player.targetY = player.y;
+            }
+        }
+        window.addEventListener('resize', resizeGameCanvas);
+        resizeGameCanvas();
+
+        gameCanvas.addEventListener('pointerdown', (e) => {
+            const rect = gameCanvas.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+
+            if (gameState === 'PLAYING') {
+                player.targetX = px;
+                player.targetY = py;
+                playSound('tap');
+                
+                // Spawn pulse ring particle
+                for(let i=0; i<8; i++) {
+                    particles.push({
+                        x: px, y: py,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 0.5) * 4,
+                        life: 1.0,
+                        color: '#38bdf8'
+                    });
+                }
+            }
+        });
+
+        startGameBtn.addEventListener('click', () => {
+            score = 0;
+            multiplier = 1;
+            energy = 100;
+            nodes = [];
+            particles = [];
+            gameState = 'PLAYING';
+            gameStatusText.textContent = 'ACTIVE';
+            startGameBtn.textContent = 'Restart Game';
+            playSound('tap');
+        });
+
+        function spawnNode() {
+            const type = Math.random() > 0.2 ? 'good' : 'bad';
+            nodes.push({
+                x: Math.random() * (gameCanvas.width - 40) + 20,
+                y: Math.random() * (gameCanvas.height - 40) + 20,
+                radius: type === 'good' ? 12 : 16,
+                type: type,
+                pulse: Math.random() * 6.28
+            });
+        }
+
+        function updateGame() {
+            if (gameState !== 'PLAYING') return;
+
+            gameTime++;
+            energy -= 0.12;
+            if (energy <= 0) {
+                gameOver();
+                return;
+            }
+
+            // Smooth move player towards target
+            player.x += (player.targetX - player.x) * 0.15;
+            player.y += (player.targetY - player.y) * 0.15;
+
+            // Spawn nodes periodically
+            if (gameTime % 45 === 0 && nodes.count < 6) {
+                spawnNode();
+            }
+
+            // Check collisions
+            for (let i = nodes.length - 1; i >= 0; i--) {
+                let n = nodes[i];
+                n.pulse += 0.05;
+                let dist = Math.hypot(player.x - n.x, player.y - n.y);
+                if (dist < player.radius + n.radius) {
+                    if (n.type === 'good') {
+                        score += 10 * multiplier;
+                        energy = Math.min(100, energy + 15);
+                        multiplier = Math.min(5, multiplier + 1);
+                        playSound('score');
+                        for(let k=0; k<12; k++) {
+                            particles.push({
+                                x: n.x, y: n.y,
+                                vx: (Math.random() - 0.5) * 6,
+                                vy: (Math.random() - 0.5) * 6,
+                                life: 1.0,
+                                color: '#34d399'
+                            });
+                        }
+                    } else {
+                        energy -= 35;
+                        multiplier = 1;
+                        playSound('gameover');
+                        for(let k=0; k<15; k++) {
+                            particles.push({
+                                x: n.x, y: n.y,
+                                vx: (Math.random() - 0.5) * 8,
+                                vy: (Math.random() - 0.5) * 8,
+                                life: 1.0,
+                                color: '#f472b6'
+                            });
+                        }
+                    }
+                    nodes.splice(i, 1);
+                }
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.03;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update DOM UI
+            gameScoreEl.textContent = score;
+            gameMultiEl.textContent = multiplier + 'x';
+            gameEnergyEl.textContent = Math.max(0, Math.round(energy)) + '%';
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            gameStatusText.textContent = 'OVER';
+            playSound('gameover');
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('glsl_game_highscore', highScore);
+                gameHighScoreEl.textContent = highScore;
+                showToast('New High Score!');
+            } else {
+                showToast('Game Over!');
+            }
+        }
+
+        function renderGame() {
+            gCtx.fillStyle = '#070d19';
+            gCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            // Draw grid lines background
+            gCtx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+            gCtx.lineWidth = 1;
+            let gridSize = 30;
+            for (let x = 0; x < gameCanvas.width; x += gridSize) {
+                gCtx.beginPath(); gCtx.moveTo(x, 0); gCtx.lineTo(x, gameCanvas.height); gCtx.stroke();
+            }
+            for (let y = 0; y < gameCanvas.height; y += gridSize) {
+                gCtx.beginPath(); gCtx.moveTo(0, y); gCtx.lineTo(gameCanvas.width, y); gCtx.stroke();
+            }
+
+            // Render nodes
+            nodes.forEach(n => {
+                gCtx.save();
+                gCtx.beginPath();
+                let currentRadius = n.radius + Math.sin(n.pulse) * 3;
+                gCtx.arc(n.x, n.y, currentRadius, 0, Math.PI * 2);
+                gCtx.fillStyle = n.type === 'good' ? '#34d399' : '#f472b6';
+                gCtx.shadowColor = gCtx.fillStyle;
+                gCtx.shadowBlur = 12;
+                gCtx.fill();
+                gCtx.restore();
+            });
+
+            // Render particles
+            particles.forEach(p => {
+                gCtx.save();
+                gCtx.globalAlpha = p.life;
+                gCtx.fillStyle = p.color;
+                gCtx.beginPath();
+                gCtx.arc(p.x, p.y, p.life * 4, 0, Math.PI * 2);
+                gCtx.fill();
+                gCtx.restore();
+            });
+
+            // Render player
+            gCtx.save();
+            gCtx.beginPath();
+            gCtx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            gCtx.fillStyle = '#38bdf8';
+            gCtx.shadowColor = '#38bdf8';
+            gCtx.shadowBlur = 18;
+            gCtx.fill();
+            gCtx.lineWidth = 2;
+            gCtx.strokeStyle = '#ffffff';
+            gCtx.stroke();
+            gCtx.restore();
+
+            updateGame();
+            requestAnimationFrame(renderGame);
+        }
+        requestAnimationFrame(renderGame);
+
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
