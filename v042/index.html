@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Why India is like this? 😤🤯 #shorts #Reality #India</title>
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --bg-card-solid: #0f172a;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --accent-orange: #fb923c;
+            --accent-red: #f87171;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(56, 189, 248, 0.15);
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(248, 113, 113, 0.06) 0%, transparent 40%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            align-self: center;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.3;
+            background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Preset Buttons */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            padding: 8px;
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .preset-btn.active, .preset-btn:hover {
+            background: var(--accent-glow);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Interactive Controls */
+        .controls-section {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .control-value {
+            color: var(--accent);
+            font-family: monospace;
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Visual Canvas / Results Container */
+        .visual-container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid var(--border);
+            gap: 12px;
+        }
+
+        canvas {
+            width: 100%;
+            max-width: 220px;
+            height: 220px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .metric-title {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Short Hook Output Generator */
+        .hook-box {
+            background: rgba(56, 189, 248, 0.05);
+            border: 1px dashed var(--accent);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.4;
+            color: var(--text-main);
+            position: relative;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Action Buttons */
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg-main);
+            border: none;
+            grid-column: span 2;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #7dd3fc;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: var(--accent);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--accent);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <span class="badge">🔥 #Shorts Reality Engine</span>
+            <h1>Why India is like this? 😤🤯</h1>
+            <p class="subtitle">Interactive Socio-Economic Chaos & Growth Calculator</p>
+        </header>
+
+        <!-- Presets -->
+        <div class="presets-grid">
+            <button class="preset-btn active" onclick="setPreset('bureaucracy')">🏛️ Red Tape</button>
+            <button class="preset-btn" onclick="setPreset('hustle')">🚀 Startup Boom</button>
+            <button class="preset-btn" onclick="setPreset('chaos')">🛵 Traffic Hell</button>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-section">
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Bureaucracy Index</span>
+                    <span id="bureaucracyVal" class="control-value">75%</span>
+                </div>
+                <input type="range" id="bureaucracySlider" min="10" max="100" value="75" oninput="updateSimulation()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Youth Hustle & Ambition</span>
+                    <span id="hustleVal" class="control-value">85%</span>
+                </div>
+                <input type="range" id="hustleSlider" min="10" max="100" value="85" oninput="updateSimulation()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Systemic Jugaad Factor</span>
+                    <span id="jugaadVal" class="control-value">90%</span>
+                </div>
+                <input type="range" id="jugaadSlider" min="10" max="100" value="90" oninput="updateSimulation()">
+            </div>
+        </div>
+
+        <!-- Visual / Output Area -->
+        <div class="visual-container">
+            <canvas id="realityChart" width="220" height="220"></canvas>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-title">Viral Potential</span>
+                    <span class="metric-val" id="viralMetric">94.2%</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Survival Skill</span>
+                    <span class="metric-val" id="survivalMetric">Legendary</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Short Hook Generator -->
+        <div class="hook-box" id="hookOutput">
+            "Loading viral quote..."
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions-grid">
+            <button class="btn btn-primary" onclick="copyHook()">📋 Copy #Shorts Script & Hook</button>
+            <button class="btn" onclick="saveState()">💾 Save State</button>
+            <button class="btn" onclick="resetDefaults()">🔄 Reset</button>
+            <button class="btn" onclick="exportCSV()">📊 Export CSV</button>
+            <button class="btn" onclick="triggerPrintPDF()">📄 Print PDF Report</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toastMsg">Action completed successfully!</div>
+
+    <script>
+        // Load saved state if available
+        document.addEventListener("DOMContentLoaded", () => {
+            const saved = localStorage.getItem('india_reality_state');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    document.getElementById('bureaucracySlider').value = data.bureaucracy;
+                    document.getElementById('hustleSlider').value = data.hustle;
+                    document.getElementById('jugaadSlider').value = data.jugaad;
+                } catch (e) {
+                    console.error("Failed to load saved state");
+                }
+            }
+            updateSimulation();
+        });
+
+        function setPreset(type) {
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (type === 'bureaucracy') {
+                document.getElementById('bureaucracySlider').value = 95;
+                document.getElementById('hustleSlider').value = 40;
+                document.getElementById('jugaadSlider').value = 60;
+            } else if (type === 'hustle') {
+                document.getElementById('bureaucracySlider').value = 30;
+                document.getElementById('hustleSlider').value = 98;
+                document.getElementById('jugaadSlider').value = 85;
+            } else if (type === 'chaos') {
+                document.getElementById('bureaucracySlider').value = 80;
+                document.getElementById('hustleSlider').value = 90;
+                document.getElementById('jugaadSlider').value = 100;
+            }
+            updateSimulation();
+            showToast("Preset applied: " + type.toUpperCase());
+        }
+
+        function updateSimulation() {
+            const b = parseInt(document.getElementById('bureaucracySlider').value);
+            const h = parseInt(document.getElementById('hustleSlider').value);
+            const j = parseInt(document.getElementById('jugaadSlider').value);
+
+            document.getElementById('bureaucracyVal').innerText = b + '%';
+            document.getElementById('hustleVal').innerText = h + '%';
+            document.getElementById('jugaadVal').innerText = j + '%';
+
+            // Calculate metrics
+            const viralScore = Math.min(99.9, ((h * 0.4) + (j * 0.4) + ((100 - b) * 0.2))).toFixed(1);
+            document.getElementById('viralMetric').innerText = viralScore + '%';
+
+            let survival = "Intermediate";
+            if (j > 80 && b > 70) survival = "God-Tier Jugaad";
+            else if (h > 90) survival = "Hustler Pro";
+            else if (b > 90) survival = "Bureaucratic Monk";
+            document.getElementById('survivalMetric').innerText = survival;
+
+            // Generate Dynamic Hook
+            let hookText = `“Why is India like this? Because where else can you find ${b}% red tape fighting against ${h}% absolute relentless hustle fueled by ${j}% pure jugaad! 🤯🇮🇳 #Reality #Shorts”`;
+            document.getElementById('hookOutput').innerText = hookText;
+
+            drawChart(b, h, j);
+        }
+
+        function drawChart(b, h, j) {
+            const canvas = document.getElementById('realityChart');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(centerX, centerY) - 25;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const data = [
+                { label: 'Red Tape', val: b, color: '#f87171' },
+                { label: 'Hustle', val: h, color: '#38bdf8' },
+                { label: 'Jugaad', val: j, color: '#fb923c' }
+            ];
+
+            const total = data.reduce((sum, item) => sum + item.val, 0);
+            let startAngle = -Math.PI / 2;
+
+            data.forEach(item => {
+                const sliceAngle = (item.val / total) * (2 * Math.PI);
+                const endAngle = startAngle + sliceAngle;
+
+                // Draw Slice
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = item.color;
+                ctx.globalAlpha = 0.85;
+                ctx.fill();
+                ctx.strokeStyle = '#070d19';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Draw Label Text
+                const midAngle = startAngle + sliceAngle / 2;
+                const textRadius = radius * 0.65;
+                const textX = centerX + Math.cos(midAngle) * textRadius;
+                const textY = centerY + Math.sin(midAngle) * textRadius;
+
+                ctx.globalAlpha = 1.0;
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 10px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.val + '%', textX, textY);
+
+                startAngle = endAngle;
+            });
+
+            // Center hole for donut chart aesthetic
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.35, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function copyHook() {
+            const text = document.getElementById('hookOutput').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Shorts Hook & Script Copied! 📋");
+            });
+        }
+
+        function saveState() {
+            const state = {
+                bureaucracy: document.getElementById('bureaucracySlider').value,
+                hustle: document.getElementById('hustleSlider').value,
+                jugaad: document.getElementById('jugaadSlider').value
+            };
+            localStorage.setItem('india_reality_state', JSON.stringify(state));
+            showToast("State saved to LocalStorage! 💾");
+        }
+
+        function resetDefaults() {
+            document.getElementById('bureaucracySlider').value = 75;
+            document.getElementById('hustleSlider').value = 85;
+            document.getElementById('jugaadSlider').value = 90;
+            localStorage.removeItem('india_reality_state');
+            updateSimulation();
+            showToast("Reset to default parameters 🔄");
+        }
+
+        function exportCSV() {
+            const b = document.getElementById('bureaucracySlider').value;
+            const h = document.getElementById('hustleSlider').value;
+            const j = document.getElementById('jugaadSlider').value;
+            const viral = document.getElementById('viralMetric').innerText;
+
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "Metric,Value\n"
+                + `Bureaucracy Index,${b}%\n`
+                + `Youth Hustle,${h}%\n`
+                + `Jugaad Factor,${j}%\n`
+                + `Viral Potential,${viral}\n`;
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "india_reality_metrics.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV Exported successfully! 📊");
+        }
+
+        function triggerPrintPDF() {
+            window.print();
+            showToast("Preparing PDF Report... 📄");
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toastMsg');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
