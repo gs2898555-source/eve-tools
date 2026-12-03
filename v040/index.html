@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PrevisWorld Agentic Video Benchmark — Prompt-to-Previs Calculator</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --surface: #0f172a;
+            --surface-hover: #1e293b;
+            --border: #334155;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 12px;
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-top: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Glass Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Preset Buttons */
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .btn-preset {
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn-preset.active {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        /* Sliders & Inputs */
+        .control-group {
+            margin-bottom: 14px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .label-row span:last-child {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        /* Toggle switches */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border);
+            transition: .3s;
+            border-radius: 22px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(18px);
+        }
+
+        /* Canvas Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .metric-box {
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .metric-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        /* Action Buttons */
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #000;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 20px;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span class="badge">PrevisWorld Benchmark v2.4</span>
+        <h1>Agentic Video Engine</h1>
+        <p class="subtitle">Live Prompt-to-Previs Performance Calculator</p>
+    </header>
+
+    <!-- Presets -->
+    <div class="presets">
+        <button class="btn-preset active" onclick="setPreset('indie')">Indie Short</button>
+        <button class="btn-preset" onclick="setPreset('blockbuster')">Blockbuster</button>
+        <button class="btn-preset" onclick="setPreset('realtime')">Realtime AI</button>
+    </div>
+
+    <!-- Main Config Card -->
+    <div class="card">
+        <div class="card-title">Engine Configuration</div>
+        
+        <div class="control-group">
+            <div class="label-row">
+                <span>Prompt Complexity (Tokens/Sec)</span>
+                <span id="val-complexity">1,200</span>
+            </div>
+            <input type="range" id="complexity" min="200" max="5000" step="100" value="1200" oninput="calculate()">
+        </div>
+
+        <div class="control-group" style="margin-top: 14px;">
+            <div class="label-row">
+                <span>Agent Swarm Size</span>
+                <span id="val-agents">16 Agents</span>
+            </div>
+            <input type="range" id="agents" min="2" max="64" step="2" value="16" oninput="calculate()">
+        </div>
+
+        <div class="control-group" style="margin-top: 14px;">
+            <div class="label-row">
+                <span>Target Resolution (Previs)</span>
+                <span id="val-res">1080p Draft</span>
+            </div>
+            <input type="range" id="resolution" min="1" max="3" step="1" value="2" oninput="calculate()">
+        </div>
+    </div>
+
+    <!-- Feature Toggles Card -->
+    <div class="card">
+        <div class="card-title">Optimization Toggles</div>
+        
+        <div class="toggle-row">
+            <span>Neural Physics Hallucination Guard</span>
+            <label class="switch">
+                <input type="checkbox" id="toggle-physics" checked onchange="calculate()">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="toggle-row">
+            <span>Multi-Camera Ray Traced Preview</span>
+            <label class="switch">
+                <input type="checkbox" id="toggle-ray" onchange="calculate()">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="toggle-row">
+            <span>Auto-Storyboard Prompt Refiner</span>
+            <label class="switch">
+                <input type="checkbox" id="toggle-refiner" checked onchange="calculate()">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Results & Chart Card -->
+    <div class="card">
+        <div class="card-title">Benchmark Projections</div>
+        
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <div class="metric-label">Est. Render Time</div>
+                <div class="metric-value" id="res-time">4.2s</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Compute Cost</div>
+                <div class="metric-value" id="res-cost">$0.14</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Fidelity Score</div>
+                <div class="metric-value" id="res-fidelity">94.2%</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Token Efficiency</div>
+                <div class="metric-value" id="res-token">88.5%</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="benchmarkCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions">
+        <button class="btn" onclick="resetDefaults()">Reset Defaults</button>
+        <button class="btn" onclick="saveState()">Save State</button>
+        <button class="btn btn-primary full-width" onclick="exportData()">Export CSV Report</button>
+    </div>
+
+    <div id="toast">State Saved Successfully!</div>
+
+    <script>
+        // Preset configurations
+        const presets = {
+            indie: { complexity: 800, agents: 8, resolution: 1, physics: true, ray: false, refiner: true },
+            blockbuster: { complexity: 4000, agents: 48, resolution: 3, physics: true, ray: true, refiner: true },
+            realtime: { complexity: 1500, agents: 24, resolution: 2, physics: false, ray: false, refiner: false }
+        };
+
+        const resLabels = { 1: '720p Fast', 2: '1080p Draft', 3: '4K Cinematic' };
+
+        function setPreset(name) {
+            document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const p = presets[name];
+            document.getElementById('complexity').value = p.complexity;
+            document.getElementById('agents').value = p.agents;
+            document.getElementById('resolution').value = p.resolution;
+            document.getElementById('toggle-physics').checked = p.physics;
+            document.getElementById('toggle-ray').checked = p.ray;
+            document.getElementById('toggle-refiner').checked = p.refiner;
+
+            calculate();
+        }
+
+        function calculate() {
+            // Read inputs
+            const complexity = parseInt(document.getElementById('complexity').value);
+            const agents = parseInt(document.getElementById('agents').value);
+            const resolution = parseInt(document.getElementById('resolution').value);
+            const physics = document.getElementById('toggle-physics').checked;
+            const ray = document.getElementById('toggle-ray').checked;
+            const refiner = document.getElementById('toggle-refiner').checked;
+
+            // Update UI Labels
+            document.getElementById('val-complexity').innerText = complexity.toLocaleString();
+            document.getElementById('val-agents').innerText = agents + ' Agents';
+            document.getElementById('val-res').innerText = resLabels[resolution];
+
+            // Simulation Math
+            let baseTime = (complexity / 1000) * (resolution * 1.5) * (32 / agents);
+            if (ray) baseTime *= 2.5;
+            if (physics) baseTime *= 1.2;
+
+            let cost = (complexity * 0.00005) + (agents * 0.002) + (resolution * 0.02);
+            if (ray) cost += 0.08;
+
+            let fidelity = Math.min(99.9, 70 + (agents * 0.4) + (resolution * 5) + (refiner ? 5 : 0) - (physics ? 0 : 10));
+            let tokenEff = Math.max(40, 95 - (complexity / 150) + (refiner ? 10 : 0));
+
+            // Display Metrics
+            document.getElementById('res-time').innerText = baseTime.toFixed(1) + 's';
+            document.getElementById('res-cost').innerText = '$' + cost.toFixed(2);
+            document.getElementById('res-fidelity').innerText = fidelity.toFixed(1) + '%';
+            document.getElementById('res-token').innerText = tokenEff.toFixed(1) + '%';
+
+            drawChart(fidelity, tokenEff, baseTime * 10);
+        }
+
+        // Canvas Chart Engine
+        function drawChart(fidelity, efficiency, speedMetric) {
+            const canvas = document.getElementById('benchmarkCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Handle high DPI displays
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2 + 10;
+            const radius = Math.min(centerX, centerY) - 15;
+
+            // Background arc
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, Math.PI, 2 * Math.PI);
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = '#1e293b';
+            ctx.stroke();
+
+            // Progress arc (Fidelity based)
+            const progressAngle = Math.PI + (Math.PI * (fidelity / 100));
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, Math.PI, progressAngle);
+            ctx.lineWidth = 12;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Inner text
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 20px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(fidelity.toFixed(1) + '%', centerX, centerY - 10);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px system-ui';
+            ctx.fillText('BENCHMARK PERFORMANCE INDEX', centerX, centerY + 10);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function resetDefaults() {
+            document.getElementById('complexity').value = 1200;
+            document.getElementById('agents').value = 16;
+            document.getElementById('resolution').value = 2;
+            document.getElementById('toggle-physics').checked = true;
+            document.getElementById('toggle-ray').checked = false;
+            document.getElementById('toggle-refiner').checked = true;
+            document.querySelectorAll('.btn-preset').forEach((b, i) => {
+                if (i === 0) b.classList.add('active');
+                else b.classList.remove('active');
+            });
+            calculate();
+            showToast('Reset to Default State');
+        }
+
+        function saveState() {
+            const state = {
+                complexity: document.getElementById('complexity').value,
+                agents: document.getElementById('agents').value,
+                resolution: document.getElementById('resolution').value,
+                physics: document.getElementById('toggle-physics').checked,
+                ray: document.getElementById('toggle-ray').checked,
+                refiner: document.getElementById('toggle-refiner').checked
+            };
+            localStorage.setItem('previsworld_state', JSON.stringify(state));
+            showToast('State Saved in LocalStorage');
+        }
+
+        function exportData() {
+            const data = [
+                ['Metric', 'Value'],
+                ['Prompt Complexity', document.getElementById('complexity').value],
+                ['Agent Swarm Size', document.getElementById('agents').value],
+                ['Resolution', document.getElementById('val-res').innerText],
+                ['Est Render Time', document.getElementById('res-time').innerText],
+                ['Compute Cost', document.getElementById('res-cost').innerText],
+                ['Fidelity Score', document.getElementById('res-fidelity').innerText]
+            ];
+
+            let csvContent = "data:text/csv;charset=utf-8," + data.map(e => e.join(",")).join("\n");
+            var encodedUri = encodeURI(csvContent);
+            var link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "previsworld_benchmark_report.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV Report Downloaded');
+        }
+
+        // Load saved state on boot if available
+        window.onload = () => {
+            const saved = localStorage.getItem('previsworld_state');
+            if (saved) {
+                const p = JSON.parse(saved);
+                document.getElementById('complexity').value = p.complexity;
+                document.getElementById('agents').value = p.agents;
+                document.getElementById('resolution').value = p.resolution;
+                document.getElementById('toggle-physics').checked = p.physics;
+                document.getElementById('toggle-ray').checked = p.ray;
+                document.getElementById('toggle-refiner').checked = p.refiner;
+            }
+            calculate();
+        };
+
+        // Handle window resize for canvas redraw
+        window.onresize = () => calculate();
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
