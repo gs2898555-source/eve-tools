@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flipkart Leadership Pivot ROI Calculator</title>
+    <style>
+        :root {
+            --bg-base: #070d19;
+            --bg-card: rgba(15, 23, 42, 0.7);
+            --bg-card-solid: #0f172a;
+            --border-glass: rgba(56, 189, 248, 0.15);
+            --border-glass-hover: rgba(56, 189, 248, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #0284c7;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --shadow-glow: 0 0 20px rgba(56, 189, 248, 0.1);
+            --radius: 16px;
+            --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-glow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-bottom: 1px solid var(--border-glass);
+            padding-bottom: 14px;
+        }
+
+        .badge-pill {
+            align-self: flex-start;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(2, 6, 23, 0.5);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-cyan);
+            color: #070d19;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        /* Calculator Styles */
+        .metric-card {
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .metric-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metric-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .input-label-row span:last-child {
+            color: var(--accent-cyan);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-cyan);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        /* Visual Gauge / Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(2, 6, 23, 0.4);
+            border-radius: 10px;
+            border: 1px solid var(--border-glass);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Strategy Checklist / Workbench */
+        .checklist-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 280px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .checklist-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+        .checklist-grid::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 4px;
+        }
+
+        .check-item {
+            background: var(--bg-card-solid);
+            border: 1px solid var(--border-glass);
+            padding: 12px;
+            border-radius: 10px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .check-item:hover {
+            border-color: var(--border-glass-hover);
+        }
+
+        .check-item input[type="checkbox"] {
+            accent-color: var(--accent-cyan);
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .check-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .check-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .check-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Monetization / Tips & Affiliate Section */
+        .promo-card {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.05), rgba(139, 92, 246, 0.05));
+            border: 1px dashed rgba(56, 189, 248, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .promo-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .promo-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .action-btn {
+            background: var(--bg-card-solid);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-btn:hover {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .action-btn.primary {
+            background: var(--accent-cyan);
+            color: #070d19;
+            border: none;
+            font-weight: 700;
+        }
+
+        .action-btn.primary:hover {
+            background: #7dd3fc;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        .utilities {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-glass);
+        }
+
+        .util-btn {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 8px 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .util-btn:hover {
+            color: var(--text-main);
+            border-color: var(--text-muted);
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent-cyan);
+            color: #070d19;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="badge-pill">Flipkart Executive Strategy</div>
+            <h1>Leadership Pivot ROI Calculator</h1>
+            <p class="subtitle">Model enterprise margin shifts, seller tier optimization, and growth toolkits under Rohit Bhagat’s strategic direction.</p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('calc')">Margin ROI</button>
+            <button class="tab-btn" onclick="switchTab('workbench')">Strategy Audit</button>
+            <button class="tab-btn" onclick="switchTab('monetize')">Growth Kit</button>
+        </div>
+
+        <!-- TAB 1: CALCULATOR -->
+        <div id="tab-calc" class="tab-content active">
+            <div class="metric-card">
+                <div class="metric-card-header">
+                    <span class="metric-title">Projected Net Margin Impact</span>
+                    <span id="netRoiVal" class="metric-value">+18.4%</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="roiChart"></canvas>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span>Monthly GMV Volume (₹)</span>
+                    <span id="lblGmv">₹50 Lakhs</span>
+                </div>
+                <input type="range" id="inputGmv" min="5" max="500" step="5" value="50" oninput="calculate()">
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span>Target Commission Reduction (%)</span>
+                    <span id="lblComm">2.5%</span>
+                </div>
+                <input type="range" id="inputComm" min="0" max="8" step="0.5" value="2.5" oninput="calculate()">
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span>Fulfillment Efficiency Gain (%)</span>
+                    <span id="lblFulfill">15%</span>
+                </div>
+                <input type="range" id="inputFulfill" min="0" max="40" step="1" value="15" oninput="calculate()">
+            </div>
+
+            <button class="action-btn primary" onclick="copyResults()">Copy Financial Summary</button>
+        </div>
+
+        <!-- TAB 2: STRATEGY WORKBENCH -->
+        <div id="tab-workbench" class="tab-content">
+            <div class="metric-title" style="margin-bottom: -4px;">Executive Pivot Execution Checklist</div>
+            <div class="checklist-grid" id="checklistContainer">
+                <!-- Dynamically populated checklist items -->
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); background: var(--bg-card-solid); padding: 10px; border-radius: 8px; border: 1px solid var(--border-glass);">
+                <span>Audit Completion Status:</span>
+                <strong id="auditProgress" style="color: var(--accent-cyan);">0 / 5 Completed</strong>
+            </div>
+        </div>
+
+        <!-- TAB 3: MONETIZATION & GROWTH TOOLKIT -->
+        <div id="tab-monetize" class="tab-content">
+            <div class="promo-card">
+                <div class="promo-title">🚀 Flipkart Seller Growth Toolkit v4.2</div>
+                <div class="promo-desc">Unlock advanced algorithmic inventory placement, automated pricing scripts, and direct B2B supply chain connectors curated for Rohit Bhagat's operational frameworks.</div>
+                <button class="action-btn primary" onclick="window.open('https://example.com/affiliate-toolkit', '_blank')">Claim Partner Access (Affiliate)</button>
+            </div>
+
+            <div class="promo-card" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(56, 189, 248, 0.05)); border-color: rgba(16, 185, 129, 0.3);">
+                <div class="promo-title">☕ Support Independent Developer</div>
+                <div class="promo-desc">If this analytical model helped optimize your e-commerce financial forecasting, buy our team a coffee to keep future executive trackers ad-free!</div>
+                <div class="btn-row">
+                    <button class="action-btn" onclick="tipCreator(5)">Tip $5 ☕</button>
+                    <button class="action-btn" onclick="tipCreator(15)">Tip $15 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- UTILITY BAR -->
+        <div class="utilities">
+            <button class="util-btn" onclick="saveState()">Save State</button>
+            <button class="util-btn" onclick="resetDefaults()">Reset</button>
+            <button class="util-btn" onclick="exportData()">Export JSON</button>
+            <button class="util-btn" onclick="window.print()">Print PDF</button>
+        </div>
+    </div>
+
+    <div id="toast">Action completed successfully!</div>
+
+    <script>
+        // --- State & Initialization ---
+        const defaultState = {
+            gmv: 50,
+            comm: 2.5,
+            fulfill: 15,
+            checklist: [false, false, false, false, false]
+        };
+
+        let state = JSON.parse(localStorage.getItem('flipkart_calc_state')) || defaultState;
+
+        const checklistData = [
+            { title: "SKU Margin Re-indexing", desc: "Audit low-margin catalog listings against upcoming fulfillment tier adjustments." },
+            { title: "Ad-Spend Efficiency Shift", desc: "Reallocate 20% of programmatic ad budgets to high-conversion category slots." },
+            { title: "Supply Chain Latency Check", desc: "Verify regional hub readiness to secure seller rebates under new leadership terms." },
+            { title: "Working Capital Optimization", desc: "Negotiate faster payout windows leveraging strategic fintech partnerships." },
+            { title: "Tier-1 Seller SLA Alignment", desc: "Ensure return-rate metrics stay below the 4% threshold for premium perks." }
+        ];
+
+        // --- Core Logic & UI Binding ---
+        window.onload = function() {
+            document.getElementById('inputGmv').value = state.gmv;
+            document.getElementById('inputComm').value = state.comm;
+            document.getElementById('inputFulfill').value = state.fulfill;
+            
+            buildChecklist();
+            calculate();
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            document.getElementById('tab-' + tabId).classList.add('active');
+            
+            if(tabId === 'calc') {
+                setTimeout(drawChart, 50); // Re-render canvas properly when visible
+            }
+        }
+
+        function calculate() {
+            state.gmv = parseFloat(document.getElementById('inputGmv').value);
+            state.comm = parseFloat(document.getElementById('inputComm').value);
+            state.fulfill = parseFloat(document.getElementById('inputFulfill').value);
+
+            document.getElementById('lblGmv').innerText = `₹${state.gmv} Lakhs`;
+            document.getElementById('lblComm').innerText = `${state.comm}%`;
+            document.getElementById('lblFulfill').innerText = `${state.fulfill}%`;
+
+            // Financial algorithm simulation
+            const baseMargin = 12.0; // Baseline margin %
+            const commBoost = state.comm * 1.2;
+            const fulfillBoost = state.fulfill * 0.25;
+            const projectedMargin = baseMargin + commBoost + fulfillBoost;
+            const absoluteGainINR = (state.gmv * 100000 * (projectedMargin - baseMargin)) / 100;
+
+            document.getElementById('netRoiVal.innerText') // Handled below in format
+            const formattedGain = absoluteGainINR >= 100000 
+                ? `+₹${(absoluteGainINR/100000).toFixed(2)}L / mo` 
+                : `+₹${absoluteGainINR.toLocaleString()} / mo`;
+
+            document.getElementById('netRoiVal').innerText = `+${projectedMargin.toFixed(1)}%`;
+
+            drawChart(baseMargin, projectedMargin);
+        }
+
+        // --- Canvas Visualizer ---
+        function drawChart(base = 12, projected = 22) {
+            const canvas = document.getElementById('roiChart');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            // Handle high-DPI scaling
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            // Draw background grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for(let i=1; i<4; i++) {
+                let y = (height / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Data Points representation
+            const points = [
+                { label: 'Baseline', val: base, x: width * 0.25 },
+                { label: 'Optimized Pivot', val: projected, x: width * 0.75 }
+            ];
+
+            const maxVal = 40; // Scale ceiling
+            const paddingBottom = 25;
+            const usableHeight = height - paddingBottom - 15;
+
+            // Draw connection line
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, height - paddingBottom - (points[0].val / maxVal) * usableHeight);
+            ctx.lineTo(points[1].x, height - paddingBottom - (points[1].val / maxVal) * usableHeight);
+            ctx.stroke();
+
+            // Draw Nodes & Labels
+            points.forEach((p, index) => {
+                const y = height - paddingBottom - (p.val / maxVal) * usableHeight;
+
+                // Glowing node circle
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = index === 0 ? '#94a3b8' : '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(p.x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0; // Reset shadow
+
+                // Text labels
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label, p.x, height - 8);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 12px system-ui';
+                ctx.fillText(`${p.val.toFixed(1)}%`, p.x, y - 12);
+            });
+        }
+
+        // --- Checklist Logic ---
+        function buildChecklist() {
+            const container = document.getElementById('checklistContainer');
+            container.innerHTML = '';
+            
+            checklistData.forEach((item, idx) => {
+                const isChecked = state.checklist[idx] ? 'checked' : '';
+                const html = `
+                    <label class="check-item">
+                        <input type="checkbox" ${isChecked} onchange="toggleCheck(${idx})">
+                        <div class="check-details">
+                            <span class="check-title">${item.title}</span>
+                            <span class="check-desc">${item.desc}</span>
+                        </div>
+                    </label>
+                `;
+                container.innerHTML += html;
+            });
+            updateProgressText();
+        }
+
+        function toggleCheck(idx) {
+            state.checklist[idx] = !state.checklist[idx];
+            updateProgressText();
+            saveState(true);
+        }
+
+        function updateProgressText() {
+            const completed = state.checklist.filter(Boolean).length;
+            document.getElementById('auditProgress').innerText = `${completed} / ${checklistData.length} Completed`;
+        }
+
+        // --- Utilities & Actions ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function copyResults() {
+            const summary = `Flipkart Leadership Pivot ROI Summary:\n- Monthly GMV: ₹${state.gmv} Lakhs\n- Target Comm Reduction: ${state.comm}%\n- Fulfillment Efficiency: ${state.fulfill}%\n- Projected Net Margin: ${document.getElementById('netRoiVal').innerText}`;
+            navigator.clipboard.writeText(summary);
+            showToast("Financial summary copied to clipboard!");
+        }
+
+        function saveState(silent = false) {
+            localStorage.setItem('flipkart_calc_state', JSON.stringify(state));
+            if(!silent) showToast("App state successfully saved!");
+        }
+
+        function resetDefaults() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            localStorage.removeItem('flipkart_calc_state');
+            document.getElementById('inputGmv').value = state.gmv;
+            document.getElementById('inputComm').value = state.comm;
+            document.getElementById('inputFulfill').value = state.fulfill;
+            buildChecklist();
+            calculate();
+            showToast("Reset to default parameters.");
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "flipkart_leadership_roi_state.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("JSON state exported!");
+        }
+
+        function tipCreator(amount) {
+            showToast(`Thank you for your generous $${amount} creator tip! ❤️`);
+        }
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
