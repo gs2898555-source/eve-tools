@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Post‑Quantum Cryptography – Interactive Browser Scanner Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#070d19;
+  --card:#0f172a;
+  --accent:#38bdf8;
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);}
+body{display:flex;flex-direction:column;align-items:center;padding:1rem;}
+h1{font-size:1.5rem;margin-bottom:0.5rem;color:var(--accent);}
+.card{
+  background:rgba(15,23,42,0.85);
+  border-radius:0.75rem;
+  padding:1rem;
+  margin:0.5rem 0;
+  width:100%;
+  max-width:420px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.3);
+}
+label{display:block;margin:0.5rem 0 0.2rem;font-size:0.9rem;color:var(--muted);}
+select{width:100%;padding:0.4rem;border:none;border-radius:0.4rem;background:#1e293b;color:var(--text);margin-bottom:0.5rem;}
+input[type=range]{width:100%;}
+input[type=checkbox]{margin-right:0.4rem;accent-color:var(--accent);}
+.checkbox-label{display:flex;align-items:center;margin-top:0.8rem;cursor:pointer;color:var(--text);}
+button{
+  background:var(--accent);
+  border:none;
+  color:#fff;
+  padding:0.5rem 1rem;
+  border-radius:0.4rem;
+  margin:0.3rem 0.2rem;
+  cursor:pointer;
+  font-size:0.9rem;
+  transition: opacity 0.2s;
+}
+button:hover{opacity:0.9;}
+.flex{display:flex;flex-wrap:wrap;justify-content:center;}
+#chart{background:#1e293b;border-radius:0.5rem;margin-top:1rem;display:block;}
+@media(min-width:480px){
+  .card{margin:1rem;}
+}
+</style>
+</head>
+<body>
+<h1>Post‑Quantum Cryptography Scanner</h1>
+
+<div class="card">
+  <label for="preset">Algorithm Preset</label>
+  <select id="preset">
+    <option value="kyber">Kyber (KEM)</option>
+    <option value="dilithium">Dilithium (Signature)</option>
+    <option value="falcon">Falcon (Signature)</option>
+    <option value="ntru">NTRU (KEM)</option>
+  </select>
+
+  <label for="security">Target Security (bits): <span id="securityOut">128</span></label>
+  <input type="range" id="security" min="64" max="256" step="8" value="128">
+
+  <label for="keySize">Key Size (bytes): <span id="keySizeOut">1024</span></label>
+  <input type="range" id="keySize" min="64" max="4096" step="16" value="1024">
+
+  <label class="checkbox-label" for="handshake">
+    <input type="checkbox" id="handshake" checked> Include Handshake Overhead
+  </label>
+</div>
+
+<div class="card">
+  <h2>Estimated Parameters</h2>
+  <pre id="result" style="white-space:pre-wrap;word-break:break-all;margin-top:0.5rem;font-size:0.95rem;line-height:1.4;"></pre>
+  <div class="flex" style="margin-top:0.8rem;">
+    <button id="copyBtn">Copy Result</button>
+    <button id="resetBtn">Reset Defaults</button>
+    <button id="saveBtn">Save State</button>
+    <button id="exportCsvBtn">Export CSV</button>
+    <button id="exportJsonBtn">Export JSON</button>
+    <button id="printBtn">Print / PDF</button>
+  </div>
+</div>
+
+<canvas id="chart" width="400" height="250"></canvas>
+
+<script>
+/* ---------- Data Model ---------- */
+const presets = {
+  kyber: {name:"Kyber", type:"KEM", baseSec:128, baseKey:1024, baseCt:1088, baseSig:0},
+  dilithium: {name:"Dilithium", type:"Signature", baseSec:128, baseKey:2048, baseCt:0, baseSig:2420},
+  falcon: {name:"Falcon", type:"Signature", baseSec:128, baseKey:1792, baseCt:0, baseSig:690},
+  ntru: {name:"NTRU", type:"KEM", baseSec:128, baseKey:1120, baseCt:1120, baseSig:0}
+};
+
+/* ---------- State ---------- */
+let state = {
+  preset:"kyber",
+  security:128,
+  keySize:1024,
+  handshake:true
+};
+
+/* ---------- DOM References ---------- */
+const presetEl=document.getElementById('preset');
+const securityEl=document.getElementById('security');
+const securityOut=document.getElementById('securityOut');
+const keySizeEl=document.getElementById('keySize');
+const keySizeOut=document.getElementById('keySizeOut');
+const handshakeEl=document.getElementById('handshake');
+const resultEl=document.getElementById('result');
+const copyBtn=document.getElementById('copyBtn');
+const resetBtn=document.getElementById('resetBtn');
+const saveBtn=document.getElementById('saveBtn');
+const exportCsvBtn=document.getElementById('exportCsvBtn');
+const exportJsonBtn=document.getElementById('exportJsonBtn');
+const printBtn=document.getElementById('printBtn');
+const chart=document.getElementById('chart');
+const ctx=chart.getContext('2d');
+
+/* ---------- Helper Functions ---------- */
+function updateOutputs(){
+  securityOut.textContent=state.security;
+  keySizeOut.textContent=state.keySize;
+}
+
+function computeParameters(){
+  const alg=presetEl.value;
+  const base=presets[alg];
+  const secFactor=state.security/base.baseSec;
+  const keyFactor=state.keySize/base.baseKey;
+  const ctSize=base.baseCt?Math.round(base.baseCt*secFactor*keyFactor):0;
+  const sigSize=base.baseSig?Math.round(base.baseSig*secFactor*keyFactor):0;
+  const overhead=state.handshake?64:0;
+  return {
+    algorithm:base.name,
+    type:base.type,
+    securityBits:state.security,
+    keySizeBytes:state.keySize,
+    ciphertextSizeBytes:ctSize+overhead,
+    signatureSizeBytes:sigSize+overhead,
+    totalBytes:state.keySize+ctSize+sigSize+overhead
+  };
+}
+
+function renderResult(){
+  const p=computeParameters();
+  let txt=`Algorithm: ${p.algorithm} (${p.type})
+Target Security: ${p.securityBits} bits
+Key Size: ${p.keySizeBytes} B`;
+  if(p.ciphertextSizeBytes) txt += `\nCiphertext Size: ${p.ciphertextSizeBytes} B`;
+  if(p.signatureSizeBytes) txt += `\nSignature Size: ${p.signatureSizeBytes} B`;
+  txt += `\nHandshake Overhead: ${state.handshake?64:0} B
+Total Estimated Size: ${p.totalBytes} B`;
+  resultEl.textContent=txt;
+}
+
+function drawChart(){
+  ctx.clearRect(0,0,chart.width,chart.height);
+  const padding=40;
+  const w=chart.width-2*padding;
+  const h=chart.height-2*padding;
+  
+  // Axes
+  ctx.strokeStyle="#94a3b8";
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(padding,padding);
+  ctx.lineTo(padding,chart.height-padding);
+  ctx.lineTo(chart.width-padding,chart.height-padding);
+  ctx.stroke();
+
+  // Axis Labels
+  ctx.fillStyle="#94a3b8";
+  ctx.font="10px system-ui";
+  ctx.fillText("64b", padding-10, chart.height-padding+12);
+  ctx.fillText("256b", chart.width-padding-15, chart.height-padding+12);
+  ctx.fillText("Security vs Key Scaling", padding, padding-15);
+
+  // Plot each preset line
+  const colors={kyber:"#38bdf8",dilithium:"#f87171",falcon:"#34d399",ntru:"#a78bfa"};
+  Object.entries(presets).forEach(([id,data])=>{
+    ctx.strokeStyle=colors[id];
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    const points=[[64, data.baseKey],[128, data.baseKey],[192, data.baseKey*1.25],[256, data.baseKey*1.5]];
+    points.forEach(([sec, ks],i)=>{
+      const x=padding + (sec-64)/192*w;
+      const y=padding + h - (ks-64)/(4096-64)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  });
+
+  // Highlight current preset point
+  const curSec=state.security;
+  const curKey=state.keySize;
+  const x=padding + (curSec-64)/192*w;
+  const y=padding + h - (curKey-64)/(4096-64)*h;
+  
+  ctx.fillStyle=varAccent();
+  ctx.beginPath();
+  ctx.arc(x,y,6,0,2*Math.PI);
+  ctx.fill();
+  ctx.strokeStyle="#ffffff";
+  ctx.lineWidth=2;
+  ctx.stroke();
+}
+
+function varAccent(){
+  return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+}
+
+function applyState(){
+  presetEl.value=state.preset;
+  securityEl.value=state.security;
+  keySizeEl.value=state.keySize;
+  handshakeEl.checked=state.handshake;
+  updateOutputs();
+  renderResult();
+  drawChart();
+}
+
+/* ---------- Event Listeners ---------- */
+presetEl.addEventListener('change', (e) => {
+  state.preset = e.target.value;
+  // Adjust base key default context smoothly when switching presets
+  if(presets[state.preset]) {
+    state.keySize = presets[state.preset].baseKey;
+    keySizeEl.value = state.keySize;
+  }
+  updateOutputs();
+  renderResult();
+  drawChart();
+});
+
+securityEl.addEventListener('input', (e) => {
+  state.security = parseInt(e.target.value, 10);
+  updateOutputs();
+  renderResult();
+  drawChart();
+});
+
+keySizeEl.addEventListener('input', (e) => {
+  state.keySize = parseInt(e.target.value, 10);
+  updateOutputs();
+  renderResult();
+  drawChart();
+});
+
+handshakeEl.addEventListener('change', (e) => {
+  state.handshake = e.target.checked;
+  renderResult();
+});
+
+copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(resultEl.textContent)
+    .then(() => alert('Result copied to clipboard!'))
+    .catch(() => alert('Copy failed'));
+});
+
+resetBtn.addEventListener('click', () => {
+  state = {preset:"kyber", security:128, keySize:1024, handshake:true};
+  applyState();
+});
+
+saveBtn.addEventListener('click', () => {
+  localStorage.setItem('pqscanner', JSON.stringify(state));
+  alert('State saved locally!');
+});
+
+exportCsvBtn.addEventListener('click', () => {
+  const p = computeParameters();
+  const csv = `Algorithm,Type,SecurityBits,KeySizeBytes,CiphertextSizeBytes,SignatureSizeBytes,TotalBytes\n` +
+              `${p.algorithm},${p.type},${p.securityBits},${p.keySizeBytes},${p.ciphertextSizeBytes},${p.signatureSizeBytes},${p.totalBytes}`;
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'pq_parameters.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+exportJsonBtn.addEventListener('click', () => {
+  const p = computeParameters();
+  const blob = new Blob([JSON.stringify(p, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = URL.createObjectURL(blob);
+  const aEl = document.createElement('a');
+  aEl.href = url;
+  aEl.download = 'pq_parameters.json';
+  aEl.click();
+  URL.revokeObjectURL(url);
+});
+
+printBtn.addEventListener('click', () => {
+  const w = window.open('', '_blank');
+  w.document.write('<html><head><title>PQ Parameters Report</title></head><body style="font-family:system-ui;background:#070d19;color:#e2e8f0;padding:2rem;">');
+  w.document.write('<h2>Post-Quantum Cryptography Scanner Report</h2>');
+  w.document.write('<pre style="margin-top:1rem;font-size:1.1rem;">'+resultEl.textContent+'</pre>');
+  w.document.write('<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"><\/script>');
+  w.document.write('</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 250);
+});
+
+/* ---------- Initialization ---------- */
+function init(){
+  const saved = localStorage.getItem('pqscanner');
+  if(saved){
+    try{
+      state = JSON.parse(saved);
+    }catch(e){}
+  }
+  applyState();
+}
+
+init();
+</script>
+</body>
+</html>
