@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nothing Phone Ecosystem vs Value ROI Calculator</title>
+    <style>
+        :root {
+            --bg-color: #070d19;
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --card-border: rgba(56, 189, 248, 0.15);
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --accent-red: #f43f5e;
+            --accent-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --radius: 16px;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(244, 63, 94, 0.05) 0%, transparent 40%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 12px;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        header h1 span {
+            color: var(--accent);
+        }
+
+        header p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 8px 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: var(--bg-color);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .control-label span:last-child {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+
+        select {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: rgba(0,0,0,0.4);
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.05) 0%, rgba(15, 23, 42, 0.4) 100%);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 4px 0;
+        }
+
+        .metric-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 140px !important;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .competitor-card {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .competitor-card.nothing {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.03);
+        }
+
+        .comp-header {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .comp-score {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badge {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+        .badge.good { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .badge.bad { background: rgba(244, 63, 94, 0.2); color: var(--accent-red); }
+
+        .affiliate-banner {
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.1), rgba(15, 23, 42, 0.8));
+            border: 1px dashed var(--accent);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .affiliate-text h4 {
+            font-size: 0.75rem;
+            color: var(--text-main);
+        }
+
+        .affiliate-text p {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        .aff-btn {
+            background: var(--accent);
+            color: var(--bg-color);
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            padding-top: 4px;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .tool-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 6px 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .tool-btn:hover {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .toast {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent);
+            color: var(--bg-color);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Nothing <span>ROI & Eco</span></h1>
+            <p>Value retention, specs benchmarking & ecosystem ROI calculator</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(0)">Calculator</button>
+            <button class="tab-btn" onclick="switchTab(1)">Vs Competitors</button>
+            <button class="tab-btn" onclick="switchTab(2)">Ecosystem</button>
+        </div>
+
+        <!-- TAB 1: CALCULATOR & RESALE -->
+        <div class="tab-content active" id="tab-0">
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Select Model</span>
+                </div>
+                <select id="deviceModel" onchange="calculate()">
+                    <option value="429|75|3">Nothing Phone (2a) - $429</option>
+                    <option value="599|65|3" selected>Nothing Phone (2) - $599</option>
+                    <option value="349|80|2">Nothing Phone (1) [Refurb] - $349</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Ownership Period</span>
+                    <span id="monthsVal">12 Months</span>
+                </div>
+                <input type="range" id="monthsInput" min="3" max="36" value="12" step="3" oninput="calculate()">
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Condition & Care</span>
+                    <span id="conditionVal">Mint (Case/Glass)</span>
+                </div>
+                <input type="range" id="conditionInput" min="1" max="3" value="3" step="1" oninput="calculate()">
+            </div>
+
+            <div class="comparison-grid">
+                <div class="metric-card">
+                    <div class="metric-sub">Estimated Resale</div>
+                    <div class="metric-value" id="resaleVal">$0</div>
+                    <div class="metric-sub" id="retentionRate">0% retention</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-sub">Daily Cost of Use</div>
+                    <div class="metric-value" id="dailyCost">$0.00</div>
+                    <div class="metric-sub">Per active day</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="section-title" style="align-self: flex-start; margin-bottom: 4px;">Value Drop Curve</div>
+                <canvas id="roiCanvas" width="400" height="140"></canvas>
+            </div>
+        </div>
+
+        <!-- TAB 2: VS COMPETITORS -->
+        <div class="tab-content" id="tab-1">
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Benchmark Tier</span>
+                </div>
+                <select id="compTier" onchange="updateCompetitors()">
+                    <option value="mid">Mid-Range ($400 - $600)</option>
+                    <option value="budget">Budget Disruptor (< $400)</option>
+                </select>
+            </div>
+
+            <div class="comparison-grid">
+                <div class="competitor-card nothing">
+                    <div class="comp-header" id="compNameNothing">Nothing Phone (2)</div>
+                    <div class="comp-score" id="compScoreNothing">88/100</div>
+                    <span class="badge good" id="compBadgeNothing">Best Value ROI</span>
+                </div>
+                <div class="competitor-card">
+                    <div class="comp-header" id="compNameRival">Google Pixel 8a</div>
+                    <div class="comp-score" id="compScoreRival">85/100</div>
+                    <span class="badge bad" id="compBadgeRival">Higher Depreciation</span>
+                </div>
+            </div>
+
+            <div class="control-group" style="gap: 8px;">
+                <div class="section-title">Key Performance Matrix</div>
+                <div style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-muted)">OS Cleanliness & Bloat</span>
+                        <span style="color:var(--accent); font-weight:700;">Nothing OS 2.5 (9.5/10)</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-muted)">Hardware Uniqueness</span>
+                        <span style="color:var(--accent); font-weight:700;">Glyph Interface (9/10)</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="color:var(--text-muted)">Repairability Score</span>
+                        <span style="color:var(--accent); font-weight:700;">7.5 / 10 iFixit</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: ECOSYSTEM ROI -->
+        <div class="tab-content" id="tab-2">
+            <div class="section-title">Ecosystem Bundle Builder</div>
+            <div class="control-group" style="gap: 8px;">
+                <label style="font-size: 0.75rem; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="ecoWatch" checked onchange="calcEcosystem()" style="accent-color: var(--accent);">
+                    <span>CMF Watch Pro ($69)</span>
+                </label>
+                <label style="font-size: 0.75rem; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="ecoBuds" checked onchange="calcEcosystem()" style="accent-color: var(--accent);">
+                    <span>Nothing Ear (a) / Ear ($99)</span>
+                </label>
+                <label style="font-size: 0.75rem; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="ecoCharger" onchange="calcEcosystem()" style="accent-color: var(--accent);">
+                    <span>Nothing 65W GaN Charger ($39)</span>
+                </label>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-sub">Total Ecosystem Investment</div>
+                <div class="metric-value" id="ecoTotal">$767</div>
+                <div class="metric-sub" id="ecoDiscount">Bundle Value Synergy: Optimized</div>
+            </div>
+
+            <a href="https://nothing.tech" target="_blank" class="affiliate-banner">
+                <div class="affiliate-text">
+                    <h4>Official Nothing Gear Store</h4>
+                    <p>Check latest drops, accessories & availability.</p>
+                </div>
+                <button class="aff-btn">Shop Now</button>
+            </a>
+        </div>
+
+        <!-- MONETIZATION AFFILIATE BANNER (Persistent Footer) -->
+        <a href="https://eu.cmf.tech" target="_blank" class="affiliate-banner" style="margin-top: auto;">
+            <div class="affiliate-text">
+                <h4>CMF by Nothing Tech</h4>
+                <p>Wonderful design, accessible pricing. Explore today.</p>
+            </div>
+            <button class="aff-btn">Explore</button>
+        </a>
+
+        <!-- TOOLBAR -->
+        <div class="toolbar">
+            <button class="tool-btn" onclick="copyResult()">Copy Data</button>
+            <button class="tool-btn" onclick="resetDefaults()">Reset</button>
+            <button class="tool-btn" onclick="saveState()">Save</button>
+            <button class="tool-btn" onclick="exportData()">Export</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Action completed successfully</div>
+
+    <script>
+        // --- TAB MANAGEMENT ---
+        function switchTab(index) {
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === index);
+            });
+            document.querySelectorAll('.tab-content').forEach((content, idx) => {
+                content.classList.toggle('active', idx === index);
+            });
+            if(index === 0) {
+                setTimeout(drawChart, 50);
+            }
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // --- TAB 1: CALCULATOR LOGIC ---
+        const conditionLabels = {
+            1: "Fair (Scratches/Heavy)",
+            2: "Good (Normal Wear)",
+            3: "Mint (Case/Glass)"
+        };
+
+        function calculate() {
+            const modelVal = document.getElementById('deviceModel').value.split('|');
+            const msrp = parseFloat(modelVal[0]);
+            const baseRetention = parseFloat(modelVal[1]); // e.g. 75% baseline over year
+            const tier = parseInt(modelVal[2]);
+
+            const months = parseInt(document.getElementById('monthsInput').value);
+            const condition = parseInt(document.getElementById('conditionInput').value);
+
+            document.getElementById('monthsVal').innerText = months + ' Months';
+            document.getElementById('conditionVal').innerText = conditionLabels[condition];
+
+            // Depreciation calculation algorithm
+            // Condition multiplier: 1 = -15%, 2 = baseline, 3 = +10% retention
+            const conditionModifier = (condition - 2) * 0.08;
+            
+            // Monthly depreciation rate based on tier and duration
+            let annualDrop = (100 - baseRetention) / 100;
+            let totalDropRate = Math.pow(1 - annualDrop, months / 12) - conditionModifier;
+            
+            // Floor retention at 20%
+            let retentionPct = Math.max(20, Math.min(95, Math.round(totalDropRate * 100)));
+            let estimatedResale = Math.round(msrp * (retentionPct / 100));
+            
+            let totalLoss = msrp - estimatedResale;
+            let dailyCost = (totalLoss / (months * 30)).toFixed(2);
+
+            document.getElementById('resaleVal').innerText = '$' + estimatedResale;
+            document.getElementById('retentionRate').innerText = retentionPct + '% retention value';
+            document.getElementById('dailyCost').innerText = '$' + dailyCost;
+
+            drawChart(msrp, estimatedResale, months);
+        }
+
+        // --- CANVAS CHART ---
+        function drawChart(msrp = 599, resale = 390, months = 12) {
+            const canvas = document.getElementById('roiCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Handle high DPI displays
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(30, 20); ctx.lineTo(width - 10, 20);
+            ctx.moveTo(30, height - 20); ctx.lineTo(width - 10, height - 20);
+            ctx.stroke();
+
+            // Data points for curve (0m, 6m, 12m, 24m, 36m)
+            let points = [
+                { x: 30, y: 20 },
+                { x: width * 0.3, y: height * 0.4 },
+                { x: width * 0.6, y: height * 0.65 },
+                { x: width - 10, y: height - 30 }
+            ];
+
+            // Draw smooth curve
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            
+            // Simple interpolation mapping estimated resale to final point Y
+            let finalY = height - 20 - ((resale / msrp) * (height - 40));
+            points[3].y = Math.min(height - 25, Math.max(25, finalY));
+
+            ctx.bezierCurveTo(
+                width * 0.2, points[0].y,
+                width * 0.4, points[3].y,
+                points[3].x, points[3].y
+            );
+            ctx.stroke();
+
+            // Gradient fill under curve
+            ctx.lineTo(width - 10, height - 20);
+            ctx.lineTo(30, height - 20);
+            ctx.closePath();
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+            gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw Current End Point Circle
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(points[3].x, points[3].y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // --- TAB 2: COMPETITORS ---
+        function updateCompetitors() {
+            const tier = document.getElementById('compTier').value;
+            if(tier === 'mid') {
+                document.getElementById('compNameNothing').innerText = 'Nothing Phone (2)';
+                document.getElementById('compScoreNothing').innerText = '88 / 100';
+                document.getElementById('compBadgeNothing').innerText = 'Best Value ROI';
+                
+                document.getElementById('compNameRival').innerText = 'Google Pixel 8a';
+                document.getElementById('compScoreRival').innerText = '85 / 100';
+                document.getElementById('compBadgeRival').innerText = 'Higher Price';
+            } else {
+                document.getElementById('compNameNothing').innerText = 'Nothing Phone (2a)';
+                document.getElementById('compScoreNothing').innerText = '91 / 100';
+                document.getElementById('compBadgeNothing').innerText = 'Disruptor Winner';
+                
+                document.getElementById('compNameRival').innerText = 'Samsung A55';
+                document.getElementById('compScoreRival').innerText = '82 / 100';
+                document.getElementById('compBadgeRival').innerText = 'Bloatware Heavy';
+            }
+        }
+
+        // --- TAB 3: ECOSYSTEM ROI ---
+        function calcEcosystem() {
+            const modelVal = document.getElementById('deviceModel').value.split('|');
+            let total = parseFloat(modelVal[0]);
+
+            if(document.getElementById('ecoWatch').checked) total += 69;
+            if(document.getElementById('ecoBuds').checked) total += 99;
+            if(document.getElementById('ecoCharger').checked) total += 39;
+
+            document.getElementById('ecoTotal').innerText = '$' + total;
+        }
+
+        // --- TOOLBAR ACTIONS ---
+        function copyResult() {
+            const model = document.getElementById('deviceModel').selectedOptions[0].text;
+            const resale = document.getElementById('resaleVal').innerText;
+            const daily = document.getElementById('dailyCost').innerText;
+            const text = `Nothing Phone ROI Audit:\nDevice: ${model}\nEstimated Resale: ${resale}\nDaily Cost: ${daily}\nCalculated via Nothing Ecosystem ROI Tool.`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Results copied to clipboard!');
+            });
+        }
+
+        function resetDefaults() {
+            document.getElementById('deviceModel').selectedIndex = 1;
+            document.getElementById('monthsInput').value = 12;
+            document.getElementById('conditionInput').value = 3;
+            document.getElementById('ecoWatch').checked = true;
+            document.getElementById('ecoBuds').checked = true;
+            document.getElementById('ecoCharger').checked = false;
+            calculate();
+            calcEcosystem();
+            showToast('Reset to defaults.');
+        }
+
+        function saveState() {
+            const state = {
+                model: document.getElementById('deviceModel').value,
+                months: document.getElementById('monthsInput').value,
+                condition: document.getElementById('conditionInput').value,
+                watch: document.getElementById('ecoWatch').checked,
+                buds: document.getElementById('ecoBuds').checked,
+                charger: document.getElementById('ecoCharger').checked
+            };
+            localStorage.setItem('nothing_roi_state', JSON.stringify(state));
+            showToast('State saved locally!');
+        }
+
+        function exportData() {
+            const data = {
+                timestamp: new Date().toISOString(),
+                model: document.getElementById('deviceModel').selectedOptions[0].text,
+                resaleValue: document.getElementById('resaleVal').innerText,
+                dailyCost: document.getElementById('dailyCost').innerText,
+                ecosystemTotal: document.getElementById('ecoTotal').innerText
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nothing-roi-report.json';
+            a.click();
+            showToast('Exported report successfully!');
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            const saved = localStorage.getItem('nothing_roi_state');
+            if(saved) {
+                try {
+                    const state = JSON.parse(saved);
+                    document.getElementById('deviceModel').value = state.model;
+                    document.getElementById('monthsInput').value = state.months;
+                    document.getElementById('conditionInput').value = state.condition;
+                    document.getElementById('ecoWatch').checked = state.watch;
+                    document.getElementById('ecoBuds').checked = state.buds;
+                    document.getElementById('ecoCharger').checked = state.charger;
+                } catch(e) {}
+            }
+            calculate();
+            calcEcosystem();
+        };
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
