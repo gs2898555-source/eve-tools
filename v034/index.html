@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Space Datacenters — Orbital Latency Calculator</title>
+    <style>
+        :root {
+            --bg-base: #070d19;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --bg-card-solid: #0f172a;
+            --border-color: rgba(56, 189, 248, 0.15);
+            --border-hover: rgba(56, 189, 248, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --accent-purple: #a855f7;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius: 16px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background Starfield Effect via CSS */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(white 1px, transparent 0),
+                radial-gradient(rgba(56,189,248,0.5) 1px, transparent 0);
+            background-size: 50px 50px, 120px 120px;
+            background-position: 0 0, 25px 25px;
+            opacity: 0.15;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        header {
+            width: 100%;
+            max-width: 800px;
+            padding: 24px 16px 16px;
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid var(--border-color);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #f8fafc 30%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        main {
+            width: 100%;
+            max-width: 800px;
+            padding: 0 16px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: var(--border-hover);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-main);
+        }
+
+        /* Preset Buttons */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 10px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .preset-btn:hover {
+            background: rgba(56, 189, 248, 0.08);
+            color: var(--text-main);
+            border-color: var(--accent-cyan);
+        }
+
+        .preset-btn.active {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Input Controls */
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-value {
+            color: var(--accent-cyan);
+            font-weight: 700;
+            font-family: monospace;
+            font-size: 0.95rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-cyan);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Toggle switches */
+        .toggles-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-label input {
+            accent-color: var(--accent-cyan);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* Metrics / Results Display */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .metric-box {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .metric-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .metric-val {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            font-family: monospace;
+        }
+
+        .metric-val.cyan { color: var(--accent-cyan); }
+        .metric-val.purple { color: var(--accent-purple); }
+
+        /* Chart Canvas Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            background: rgba(5, 9, 18, 0.6);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Action Buttons Toolbar */
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--border-color);
+            color: var(--accent-cyan);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 15px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-muted);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card-solid);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive adjustments */
+        @media (min-width: 640px) {
+            h1 { font-size: 2.25rem; }
+            main { gap: 24px; }
+            .card { padding: 24px; }
+            .toolbar { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span class="badge">Orbital Infrastructure Tool</span>
+        <h1>Space Datacenters</h1>
+        <p class="subtitle">Compare orbital computing latency against terrestrial data centers in real-time.</p>
+    </header>
+
+    <main>
+        <!-- Controls Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>Simulation Parameters</span>
+                <span id="activePresetName" style="font-size: 0.75rem; color: var(--accent-cyan);">Custom Preset</span>
+            </div>
+
+            <!-- Presets -->
+            <div class="presets-grid">
+                <button class="preset-btn" id="btnLEO" onclick="applyPreset('LEO')">LEO (550 km)</button>
+                <button class="preset-btn" id="btnMEO" onclick="applyPreset('MEO')">MEO (8,000 km)</button>
+                <button class="preset-btn" id="btnGEO" onclick="applyPreset('GEO')">GEO (35,786 km)</button>
+            </div>
+
+            <!-- Sliders -->
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span>Orbital Altitude</span>
+                    <span class="input-value" id="valAltitude">550 km</span>
+                </div>
+                <input type="range" id="sliderAltitude" min="200" max="40000" step="50" value="550" oninput="updateSimulation()">
+            </div>
+
+            <div class="input-group" style="margin-top: 14px;">
+                <div class="input-label-row">
+                    <span>Terrestrial Distance (Ground-to-Ground)</span>
+                    <span class="input-value" id="valDistance">4,000 km</span>
+                </div>
+                <input type="range" id="sliderDistance" min="500" max="20000" step="100" value="4000" oninput="updateSimulation()">
+            </div>
+
+            <div class="toggles-row">
+                <label class="toggle-label">
+                    <input type="checkbox" id="toggleLaser" checked onchange="updateSimulation()">
+                    Optical Inter-Sat Links (ISL)
+                </label>
+                <label class="toggle-label">
+                    <input type="checkbox" id="toggleVacuum" checked onchange="updateSimulation()">
+                    Vacuum Light Speed (c)
+                </label>
+            </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>Latency Analysis</span>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Round Trip Time (RTT)</span>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-title">Space Datacenter RTT</div>
+                    <div class="metric-val cyan" id="metricSpaceRtt">-- ms</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-title">Terrestrial Fiber RTT</div>
+                    <div class="metric-val purple" id="metricTerrestrialRtt">-- ms</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="latencyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Utility Toolbar -->
+        <div class="toolbar">
+            <button class="btn" onclick="copyResults()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                Copy Specs
+            </button>
+            <button class="btn btn-secondary" onclick="resetDefaults()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset
+            </button>
+            <button class="btn btn-secondary" onclick="exportCSV()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                Export CSV
+            </button>
+            <button class="btn" onclick="saveStateManually()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save State
+            </button>
+        </div>
+    </main>
+
+    <div id="toast">Configuration copied to clipboard!</div>
+
+    <script>
+        // Constants & Physics models
+        const C_LIGHT_VACUUM = 299792; // km/s
+        const FIBER_REFRACTIVE_INDEX = 1.468; // Standard single-mode silica fiber
+        const C_FIBER = C_LIGHT_VACUUM / FIBER_REFRACTIVE_INDEX;
+
+        const presets = {
+            LEO: { altitude: 550, distance: 4000, name: "LEO (550 km)" },
+            MEO: { altitude: 8000, distance: 4000, name: "MEO (8,000 km)" },
+            GEO: { altitude: 35786, distance: 4000, name: "GEO (35,786 km)" }
+        };
+
+        let currentPresetKey = null;
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function applyPreset(key) {
+            const preset = presets[key];
+            if (!preset) return;
+            currentPresetKey = key;
+
+            document.getElementById('sliderAltitude').value = preset.altitude;
+            document.getElementById('sliderDistance').value = preset.distance;
+
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn' + key);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            document.getElementById('activePresetName').textContent = preset.name;
+            updateSimulation();
+        }
+
+        function calculateSpaceRtt(altitude, distance, useLaser, useVacuum) {
+            // Speed of light used
+            const speed = useVacuum ? C_LIGHT_VACUUM : (C_LIGHT_VACUUM * 0.9); // slight atmospheric penalty if not strict vacuum
+
+            // Uplink + Downlink slant range approximation
+            // Slant range from ground to satellite at altitude
+            const earthRadius = 6371; // km
+            // Simple line-of-sight distance approximation from ground station to satellite
+            const slantRange = Math.sqrt(Math.pow(earthRadius + altitude, 2) - Math.pow(earthRadius, 2));
+            const verticalPathRtt = (2 * slantRange) / speed * 1000; // ms for round trip
+
+            if (useLaser) {
+                // With optical inter-satellite links, horizontal backbone transit happens at speed of light in vacuum
+                const horizontalTransitRtt = (distance / speed) * 1000;
+                return verticalPathRtt + horizontalTransitRtt;
+            } else {
+                // Without optical ISL, routing goes down to ground, through terrestrial fiber, then back up
+                const terrestrialSegmentRtt = (distance / C_FIBER) * 1000;
+                return verticalPathRtt + terrestrialSegmentRtt;
+            }
+        }
+
+        function calculateTerrestrialRtt(distance) {
+            // Standard fiber optic routing factor (winding roads, conduits, routing inefficiencies ~1.3x straight-line)
+            const routingFactor = 1.3;
+            const effectiveDistance = distance * routingFactor;
+            return (2 * effectiveDistance / C_FIBER) * 1000; // ms RTT
+        }
+
+        function updateSimulation() {
+            const altitude = parseFloat(document.getElementById('sliderAltitude').value);
+            const distance = parseFloat(document.getElementById('sliderDistance').value);
+            const useLaser = document.getElementById('toggleLaser').checked;
+            const useVacuum = document.getElementById('toggleVacuum').checked;
+
+            // Update label displays
+            document.getElementById('valAltitude').textContent = altitude.toLocaleString() + ' km';
+            document.getElementById('valDistance').textContent = distance.toLocaleString() + ' km';
+
+            // Check if values match any preset
+            let matched = false;
+            for (const key in presets) {
+                if (presets[key].altitude === altitude && presets[key].distance === distance) {
+                    currentPresetKey = key;
+                    document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+                    const btn = document.getElementById('btn' + key);
+                    if (btn) btn.classList.add('active');
+                    document.getElementById('activePresetName').textContent = presets[key].name;
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                currentPresetKey = null;
+                document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById('activePresetName').textContent = 'Custom Preset';
+            }
+
+            const spaceRtt = calculateSpaceRtt(altitude, distance, useLaser, useVacuum);
+            const terrestrialRtt = calculateTerrestrialRtt(distance);
+
+            document.getElementById('metricSpaceRtt').textContent = spaceRtt.toFixed(1) + ' ms';
+            document.getElementById('metricTerrestrialRtt').textContent = terrestrialRtt.toFixed(1) + ' ms';
+
+            drawChart(altitude, useLaser, useVacuum);
+        }
+
+        function drawChart(currentAltitude, useLaser, useVacuum) {
+            const canvas = document.getElementById('latencyChart');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas actual size matching CSS display size for crisp rendering
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 400;
+            canvas.height = rect.height || 200;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw latency curve across distances from 500km to 20000km
+            const distances = [];
+            const spaceValues = [];
+            const terrValues = [];
+
+            for (let d = 500; d <= 20000; d += 500) {
+                distances.push(d);
+                spaceValues.push(calculateSpaceRtt(currentAltitude, d, useLaser, useVacuum));
+                terrValues.push(calculateTerrestrialRtt(d));
+            }
+
+            const maxVal = Math.max(...terrValues, ...spaceValues, 100);
+            const padding = 30;
+            const graphWidth = canvas.width - padding * 2;
+            const graphHeight = canvas.height - padding * 2;
+
+            // Draw grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padding + (graphHeight / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+            }
+
+            // Helper to plot line
+            function plotLine(data, color) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < data.length; i++) {
+                    const x = padding + (i / (data.length - 1)) * graphWidth;
+                    const y = canvas.height - padding - (data[i] / maxVal) * graphHeight;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Terrestrial Line (Purple)
+            plotLine(terrValues, '#a855f7');
+            // Space Datacenter Line (Cyan)
+            plotLine(spaceValues, '#38bdf8');
+
+            // Draw Legend / Axis info
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px system-ui';
+            ctx.fillText('0 km', padding, canvas.height - 10);
+            ctx.fillText('20,000 km Distance', canvas.width - 110, canvas.height - 10);
+        }
+
+        function copyResults() {
+            const space = document.getElementById('metricSpaceRtt').textContent;
+            const terr = document.getElementById('metricTerrestrialRtt').textContent;
+            const alt = document.getElementById('sliderAltitude').value;
+            const dist = document.getElementById('sliderDistance').value;
+            const text = `Space Datacenter Simulation Specs:\n- Altitude: ${alt} km\n- Ground Distance: ${dist} km\n- Space RTT: ${space}\n- Terrestrial Fiber RTT: ${terr}`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Configuration copied to clipboard!');
+            }).catch(() => {
+                showToast('Failed to copy to clipboard.');
+            });
+        }
+
+        function resetDefaults() {
+            applyPreset('LEO');
+            document.getElementById('toggleLaser').checked = true;
+            document.getElementById('toggleVacuum').checked = true;
+            updateSimulation();
+            showToast('Reset to default LEO configuration.');
+        }
+
+        function exportCSV() {
+            const altitude = parseFloat(document.getElementById('sliderAltitude').value);
+            const useLaser = document.getElementById('toggleLaser').checked;
+            const useVacuum = document.getElementById('toggleVacuum').checked;
+
+            let csv = 'Distance (km),Space Datacenter RTT (ms),Terrestrial Fiber RTT (ms)\n';
+            for (let d = 500; d <= 20000; d += 500) {
+                const sRtt = calculateSpaceRtt(altitude, d, useLaser, useVacuum).toFixed(2);
+                const tRtt = calculateTerrestrialRtt(d).toFixed(2);
+                csv += `${d},${sRtt},${tRtt}\n`;
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `space_datacenter_latency_alt${altitude}km.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV export downloaded successfully!');
+        }
+
+        function saveStateManually() {
+            const state = {
+                altitude: document.getElementById('sliderAltitude').value,
+                distance: document.getElementById('sliderDistance').value,
+                laser: document.getElementById('toggleLaser').checked,
+                vacuum: document.getElementById('toggleVacuum').checked
+            };
+            try {
+                localStorage.setItem('spaceDcSimState', JSON.stringify(state));
+                showToast('Simulation state saved successfully!');
+            } catch (e) {
+                showToast('Could not save state to browser storage.');
+            }
+        }
+
+        function loadSavedState() {
+            try {
+                const saved = localStorage.getItem('spaceDcSimState');
+                if (saved) {
+                    const state = JSON.parse(saved);
+                    document.getElementById('sliderAltitude').value = state.altitude;
+                    document.getElementById('sliderDistance').value = state.distance;
+                    document.getElementById('toggleLaser').checked = state.laser;
+                    document.getElementById('toggleVacuum').checked = state.vacuum;
+                } else {
+                    applyPreset('LEO');
+                    return;
+                }
+            } catch (e) {
+                applyPreset('LEO');
+                return;
+            }
+            updateSimulation();
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedState();
+            window.addEventListener('resize', () => {
+                updateSimulation();
+            });
+        });
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
