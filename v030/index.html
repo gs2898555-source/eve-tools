@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Agent Root Cause Debugging Cheatsheet for Mobile Devs</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --card-bg: #0f172a;
+            --card-border: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --code-bg: #020617;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 12px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--card-border);
+            margin-bottom: 16px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--accent-glow);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        h1 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        p.subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Nav Tabs */
+        .tabs {
+            display: flex;
+            background: var(--card-bg);
+            padding: 4px;
+            border-radius: var(--radius);
+            border: 1px solid var(--card-border);
+            margin-bottom: 16px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards & UI Elements */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Interactive Dashboard / Gauge */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .metric-box {
+            background: var(--code-bg);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .progress-container {
+            background: var(--code-bg);
+            border-radius: 8px;
+            height: 10px;
+            width: 100%;
+            overflow: hidden;
+            margin: 12px 0;
+            border: 1px solid var(--card-border);
+        }
+
+        .progress-bar {
+            background: var(--accent);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Workbench / Cheatsheet */
+        .search-box {
+            width: 100%;
+            background: var(--code-bg);
+            border: 1px solid var(--card-border);
+            padding: 12px;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .search-box:focus {
+            border-color: var(--accent);
+        }
+
+        .command-item {
+            background: var(--code-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .command-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .command-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .tag {
+            font-size: 10px;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        pre {
+            background: #000;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #38bdf8;
+            margin-bottom: 8px;
+            border: 1px solid #111;
+        }
+
+        /* Utilities & Buttons */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            background: var(--card-border);
+            color: var(--text-main);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Checkout / Bundle Upgrade */
+        .pricing-box {
+            text-align: center;
+            padding: 20px 12px;
+            background: linear-gradient(180deg, var(--card-bg) 0%, rgba(56, 189, 248, 0.05) 100%);
+        }
+
+        .price {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin: 10px 0;
+        }
+
+        .feature-list {
+            text-align: left;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 12px 0 16px 20px;
+        }
+
+        .feature-list li {
+            margin-bottom: 6px;
+        }
+
+        /* Toast Alert */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span class="badge">Dev.to Mobile Edition</span>
+        <h1>AI Agent Root Cause Debugging</h1>
+        <p class="subtitle">Instantly triage AWS cloud failures directly from your mobile device.</p>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('workbench')">Workbench</button>
+        <button class="tab-btn" onclick="switchTab('simulator')">AWS ROI Calc</button>
+        <button class="tab-btn" onclick="switchTab('bundle')">Get Bundle</button>
+    </div>
+
+    <!-- TAB 1: WORKBENCH -->
+    <div id="workbench" class="tab-content active">
+        <div class="card">
+            <h2>Prompt Templates & Failures</h2>
+            <input type="text" id="searchInput" class="search-box" placeholder="Search commands, AWS services, error codes..." oninput="filterCommands()">
+            
+            <div id="commandList">
+                <!-- Command 1 -->
+                <div class="command-item" data-keywords="aws lambda timeout 504 memory">
+                    <div class="command-header">
+                        <span class="command-title">Lambda 504 Timeout Debugger</span>
+                        <span class="tag">Read-Only</span>
+                    </div>
+                    <pre>aws cloudwatch filter-log-events --log-group-name /aws/lambda/prod-api --filter-pattern "Task timed out" --start-time $(date -u -d '15 minutes ago' +%s000)</pre>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="copyText(this)">Copy Command</button>
+                    </div>
+                </div>
+
+                <!-- Command 2 -->
+                <div class="command-item" data-keywords="rds database cpu connection pool leak">
+                    <div class="command-header">
+                        <span class="command-title">RDS High CPU & Connection Spike</span>
+                        <span class="tag">Read-Only</span>
+                    </div>
+                    <pre>aws rds describe-db-log-files --db-instance-identifier prod-db --filename-contains error/postgresql</pre>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="copyText(this)">Copy Command</button>
+                    </div>
+                </div>
+
+                <!-- Command 3 -->
+                <div class="command-item" data-keywords="dynamodb throttles capacity table">
+                    <div class="command-header">
+                        <span class="command-title">DynamoDB Throttling Root Cause</span>
+                        <span class="tag">Read-Only</span>
+                    </div>
+                    <pre>aws cloudwatch get-metric-data --metric-data-queries '[{"Id":"m1","MetricStat":{"Metric":{"Namespace":"AWS/DynamoDB","MetricName":"UserErrors","Dimensions":[{"Name":"TableName","Value":"Users"}]},"Period":60,"Stat":"Sum"}}]' --start-time ...</pre>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="copyText(this)">Copy Command</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: SIMULATOR / CALCULATOR -->
+    <div id="simulator" class="tab-content">
+        <div class="card">
+            <h2>AI Agent ROI Simulator</h2>
+            <p class="subtitle" style="margin-bottom: 14px;">Calculate time and revenue saved by using read-only AI triage agents on mobile.</p>
+            
+            <div style="margin-bottom: 12px;">
+                <label style="font-size: 0.8rem; color: var(--text-muted);">Incidents per Month: <span id="incidentsVal" style="color:var(--accent); font-weight:bold;">12</span></label>
+                <input type="range" id="incidentsRange" min="1" max="50" value="12" style="width:100%; accent-color: var(--accent); margin-top:6px;" oninput="updateCalculator()">
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label style="font-size: 0.8rem; color: var(--text-muted);">Avg. Manual Resolution Time (Mins): <span id="timeVal" style="color:var(--accent); font-weight:bold;">90</span></label>
+                <input type="range" id="timeRange" min="15" max="300" step="15" value="90" style="width:100%; accent-color: var(--accent); margin-top:6px;" oninput="updateCalculator()">
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-value" id="hoursSaved">16.5h</div>
+                    <div class="metric-label">Dev Hours Saved</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-value" id="downtimeSaved">$4,950</div>
+                    <div class="metric-label">Uptime Value</div>
+                </div>
+            </div>
+
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px;">AI Agent Speed Improvement</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="roiProgress" style="width: 85%;"></div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn" onclick="resetCalculator()">Reset Defaults</button>
+                <button class="btn btn-primary" onclick="exportData()">Export JSON Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: BUNDLE CHECKOUT -->
+    <div id="bundle" class="tab-content">
+        <div class="card pricing-box">
+            <span class="badge">Complete Mobile Package</span>
+            <h2>Notion & PDF Master Bundle</h2>
+            <div class="price">$19</div>
+            <p class="subtitle">Instant download link sent directly to your email or device.</p>
+            
+            <ul class="feature-list">
+                <li>✓ 50+ Ready-to-use Read-Only Claude & GPT Prompts</li>
+                <li>✓ iOS Shortcuts for 1-Tap Cloud Log Fetching</li>
+                <li>✓ AWS IAM Read-Only Least-Privilege Policy JSON</li>
+                <li>✓ Lifetime access to Notion Database updates</li>
+            </ul>
+
+            <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 0.9rem;" onclick="simulateCheckout()">Buy Cheatsheet Bundle Now</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">Copied to clipboard!</div>
+
+    <script>
+        // Tab Management
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            localStorage.setItem('activeTab', tabId);
+        }
+
+        // Copy Clipboard Utility
+        function copyText(btn) {
+            const pre = btn.parentElement.previousElementSibling;
+            navigator.clipboard.writeText(pre.innerText).then(() => {
+                showToast("Command copied to clipboard!");
+            });
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Live Search Filter for Workbench
+        function filterCommands() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const items = document.querySelectorAll('.command-item');
+            
+            items.forEach(item => {
+                const keywords = item.getAttribute('data-keywords');
+                const text = item.innerText.toLowerCase();
+                if (keywords.includes(query) || text.includes(query)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // ROI Calculator Logic
+        function updateCalculator() {
+            const incidents = parseInt(document.getElementById('incidentsRange').value);
+            const timeMins = parseInt(document.getElementById('timeRange').value);
+            
+            document.getElementById('incidentsVal').innerText = incidents;
+            document.getElementById('timeVal').innerText = timeMins;
+
+            // AI reduces triage/root-cause time by ~75%
+            const totalManualMins = incidents * timeMins;
+            const totalAiMins = totalManualMins * 0.25;
+            const savedMins = totalManualMins - totalAiMins;
+            const savedHours = (savedMins / 60).toFixed(1);
+            
+            // Assume $300/hr cost of downtime/engineering
+            const savedDollars = Math.round((savedMins / 60) * 300);
+
+            document.getElementById('hoursSaved').innerText = savedHours + 'h';
+            document.getElementById('downtimeSaved').innerText = '$' + savedDollars.toLocaleString();
+            
+            // Update progress bar efficiency metric
+            const efficiency = Math.min(100, Math.round((timeMins / 300) * 100));
+            document.getElementById('roiProgress').style.width = efficiency + '%';
+
+            saveState();
+        }
+
+        function resetCalculator() {
+            document.getElementById('incidentsRange').value = 12;
+            document.getElementById('timeRange').value = 90;
+            updateCalculator();
+            showToast("Calculator reset to defaults.");
+        }
+
+        // Export JSON Report
+        function exportData() {
+            const data = {
+                incidents: document.getElementById('incidentsRange').value,
+                avgTimeMins: document.getElementById('timeRange').value,
+                hoursSaved: document.getElementById('hoursSaved').innerText,
+                estimatedSavings: document.getElementById('downtimeSaved').innerText,
+                timestamp: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ai-debug-roi-report.json';
+            a.click();
+            showToast("ROI Report downloaded successfully!");
+        }
+
+        // Checkout Simulation
+        function simulateCheckout() {
+            showToast("Redirecting to Secure Checkout...");
+            setTimeout(() => {
+                alert("Demo Mode: In production, this securely launches the Stripe / Gumroad mobile checkout workflow for the $19 Notion & PDF bundle.");
+            }, 500);
+        }
+
+        // LocalStorage State Persistence
+        function saveState() {
+            const state = {
+                incidents: document.getElementById('incidentsRange').value,
+                timeRange: document.getElementById('timeRange').value,
+            };
+            localStorage.setItem('ai_debug_state', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('ai_debug_state');
+            if (saved) {
+                const state = JSON.parse(saved);
+                document.getElementById('incidentsRange').value = state.incidents;
+                document.getElementById('timeRange').value = state.timeRange;
+                updateCalculator();
+            }
+            const activeTab = localStorage.getItem('activeTab');
+            if (activeTab) {
+                // Find and trigger active tab if saved
+                const btn = document.querySelector(`button[onclick="switchTab('${activeTab}')"]`);
+                if(btn) btn.click();
+            }
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            loadState();
+            updateCalculator();
+        };
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
