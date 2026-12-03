@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The End of Freelance Web Dev — Interactive Survival Calculator</title>
+    <style>
+        :root {
+            --bg-base: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --border-color: #334155;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #0ea5e9;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --radius: 12px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 20px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.05) 0%, rgba(15, 23, 42, 0) 100%);
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 4px 8px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            color: #fff;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Presets Bar */
+        .presets-bar {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            background: rgba(15, 23, 42, 0.8);
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .presets-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .preset-btn {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-btn:hover, .preset-btn.active {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        /* Main Content Scrollable Area */
+        .content-scroll {
+            padding: 16px;
+            overflow-y: auto;
+            max-height: calc(85vh - 140px);
+        }
+
+        /* Survival Score Dashboard */
+        .dashboard-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .score-info h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        .score-status {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* Chart Section */
+        .chart-container {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chart-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 120px !important;
+            display: block;
+        }
+
+        /* Input Groups */
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-cyan);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        .input-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .input-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .input-val-badge {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Strategic Action List */
+        .strategy-box {
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px dashed rgba(16, 185, 129, 0.3);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .strategy-box h4 {
+            font-size: 13px;
+            color: var(--accent-emerald);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .strategy-box p {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Utilities / Action Buttons Footer */
+        .footer-actions {
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .action-btn {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 10px 4px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .action-btn:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-main);
+            border-color: var(--text-muted);
+        }
+
+        .action-btn.primary {
+            background: var(--accent-cyan);
+            color: #070d19;
+            border-color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        .action-btn.primary:hover {
+            background: var(--accent-blue);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--accent-cyan);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="badge">Web Tool 2025 Edition</div>
+            <h1>The End of Freelance Web Dev</h1>
+            <p class="subtitle">AI code generators & builders are crushing basic $2K-$5K brochure sites. Calculate your threat level & pivot strategy instantly.</p>
+        </header>
+
+        <!-- Presets -->
+        <div class="presets-bar" id="presetsBar">
+            <button class="preset-btn active" data-preset="junior">Junior Generalist</button>
+            <button class="preset-btn" data-preset="agency">Boutique Agency</button>
+            <button class="preset-btn" data-preset="senior">Senior React Dev</button>
+            <button class="preset-btn" data-preset="fullstack">AI-First Fullstack</button>
+        </div>
+
+        <!-- Scrollable Dashboard Content -->
+        <div class="content-scroll">
+            
+            <!-- Dashboard Score -->
+            <div class="dashboard-card">
+                <div class="score-info">
+                    <h3>Survival Index</h3>
+                    <div class="score-value" id="survivalScoreVal">42 / 100</div>
+                    <div class="score-status" id="survivalStatusText" style="color: var(--accent-amber);">High Risk Zone</div>
+                </div>
+                <div>
+                    <svg width="60" height="60" viewBox="0 0 36 36">
+                        <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#1e293b" stroke-width="3.5" />
+                        <path id="scoreCirclePath" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="var(--accent-amber)" stroke-width="3.5" stroke-dasharray="42, 100" />
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Dynamic Chart -->
+            <div class="chart-container">
+                <div class="chart-title">
+                    <span>Revenue Projections (Next 12 Months)</span>
+                    <span id="projectedTotal" style="color:var(--text-main);">--</span>
+                </div>
+                <canvas id="projectionCanvas"></canvas>
+            </div>
+
+            <!-- Sliders Section -->
+            <div class="section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Adjust Your Parameters
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span class="input-label">AI Tool Integration (Workflow Speedup)</span>
+                    <span class="input-val-badge" id="aiVal">40%</span>
+                </div>
+                <input type="range" id="aiIntegration" min="0" max="100" step="5" value="40">
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span class="input-label">Standard Template Reliance (Low-End Jobs)</span>
+                    <span class="input-val-badge" id="templateVal">60%</span>
+                </div>
+                <input type="range" id="templateReliance" min="0" max="100" step="5" value="60">
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span class="input-label">Complex Backend & Systems Expertise</span>
+                    <span class="input-val-badge" id="backendVal">30%</span>
+                </div>
+                <input type="range" id="backendExpertise" min="0" max="100" step="5" value="30">
+            </div>
+
+            <div class="input-group">
+                <div class="input-label-row">
+                    <span class="input-label">Monthly Retainer & Maintenance Revenue</span>
+                    <span class="input-val-badge" id="retainerVal">$1,500</span>
+                </div>
+                <input type="range" id="monthlyRetainer" min="0" max="10000" step="250" value="1500">
+            </div>
+
+            <!-- Dynamic Strategic Advice Box -->
+            <div class="strategy-box" id="strategyBox">
+                <h4>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    Recommended Survival Pivot
+                </h4>
+                <p id="strategyText">Calculating pivot parameters...</p>
+            </div>
+
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="footer-actions">
+            <button class="action-btn" id="resetBtn">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset
+            </button>
+            <button class="action-btn" id="saveBtn">
+                <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save
+            </button>
+            <button class="action-btn" id="exportBtn">
+                <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                CSV
+            </button>
+            <button class="action-btn primary" id="copyBtn">
+                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Share
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">Action completed successfully</div>
+
+    <script>
+        // DOM Elements
+        const aiSlider = document.getElementById('aiIntegration');
+        const templateSlider = document.getElementById('templateReliance');
+        const backendSlider = document.getElementById('backendExpertise');
+        const retainerSlider = document.getElementById('monthlyRetainer');
+
+        const aiVal = document.getElementById('aiVal');
+        const templateVal = document.getElementById('templateVal');
+        const backendVal = document.getElementById('backendVal');
+        const retainerVal = document.getElementById('retainerVal');
+
+        const survivalScoreVal = document.getElementById('survivalScoreVal');
+        const survivalStatusText = document.getElementById('survivalStatusText');
+        const scoreCirclePath = document.getElementById('scoreCirclePath');
+        const projectedTotal = document.getElementById('projectedTotal');
+        const strategyText = document.getElementById('strategyText');
+
+        const resetBtn = document.getElementById('resetBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const toast = document.getElementById('toast');
+        const presetsBar = document.getElementById('presetsBar');
+
+        const canvas = document.getElementById('projectionCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Presets Data
+        const presets = {
+            junior: { ai: 20, template: 90, backend: 10, retainer: 200 },
+            agency: { ai: 50, template: 70, backend: 40, retainer: 3500 },
+            senior: { ai: 60, template: 20, backend: 80, retainer: 5000 },
+            fullstack: { ai: 90, template: 10, backend: 90, retainer: 7500 }
+        };
+
+        // Initialize high DPI canvas
+        function setupCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Core Calculation Engine
+        function calculateMetrics() {
+            const ai = parseInt(aiSlider.value);
+            const template = parseInt(templateSlider.value);
+            const backend = parseInt(backendSlider.value);
+            const retainer = parseInt(retainerSlider.value);
+
+            // Update UI value badges
+            aiVal.textContent = ai + '%';
+            templateVal.textContent = template + '%';
+            backendVal.textContent = backend + '%';
+            retainerVal.textContent = '$' + retainer.toLocaleString();
+
+            // Formula for survival index (0 - 100)
+            // High template reliance hurts. High AI, backend, and retainer help.
+            let rawScore = Math.round((ai * 0.3) - (template * 0.4) + (backend * 0.4) + (Math.min(retainer, 10000) / 100 * 0.3));
+            let score = Math.max(5, Math.min(100, rawScore + 30)); // base offset
+
+            // Update Score Display
+            survivalScoreVal.textContent = score + ' / 100';
+            scoreCirclePath.setAttribute('stroke-dasharray', `${score}, 100`);
+
+            let statusColor = 'var(--accent-rose)';
+            let statusText = 'Critical Danger Zone';
+            if (score > 75) {
+                statusColor = 'var(--accent-emerald)';
+                statusText = 'Future Proofed';
+            } else if (score > 45) {
+                statusColor = 'var(--accent-amber)';
+                statusText = 'Transition Needed';
+            }
+            survivalStatusText.textContent = statusText;
+            survivalStatusText.style.color = statusColor;
+            scoreCirclePath.setAttribute('stroke', statusColor);
+
+            // Calculate 12-month projections based on inputs
+            let baseMonthlyRev = retainer + (100 - template) * 80 + (ai * 30);
+            let monthsData = [];
+            let totalProj = 0;
+            for (let i = 1; i <= 12; i++) {
+                // Template heavy drops over time, AI/Backend heavy grows
+                let growthFactor = 1 + ((backend + ai - template) / 400) * (i / 12);
+                let mRev = Math.round(baseMonthlyRev * growthFactor);
+                monthsData.push(Math.max(500, mRev));
+                totalProj += monthsData[monthsData.length - 1];
+            }
+
+            projectedTotal.textContent = '$' + totalProj.toLocaleString();
+
+            // Strategic recommendation logic
+            let advice = "";
+            if (template > 70) {
+                advice = "Urgent: Standard brochure websites are fully automated by AI builders. Pivot immediately toward complex API integrations, custom web apps, or digital systems architecture.";
+            } else if (ai < 40) {
+                advice = "Productivity Warning: You are competing against developers using AI agents. Integrate LLM coding assistants into your daily workflow to double your output speed.";
+            } else if (retainer < 2000) {
+                advice = "Cashflow Vulnerability: Shift focus from one-off projects to monthly retainer agreements, maintenance contracts, and fractional tech leadership.";
+            } else {
+                advice = "Strong Position: High automation leverage combined with technical depth makes you resilient against commoditization. Double down on custom systems.";
+            }
+            strategyText.textContent = advice;
+
+            drawChart(monthsData);
+        }
+
+        // Render Smooth Canvas Chart
+        function drawChart(data) {
+            setupCanvas();
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            
+            ctx.clearRect(0, 0, width, height);
+
+            const maxVal = Math.max(...data) * 1.1;
+            const minVal = 0;
+            const padding = 20;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+
+            const points = data.map((val, idx) => {
+                const x = padding + (idx / (data.length - 1)) * chartWidth;
+                const y = height - padding - ((val - minVal) / (maxVal - minVal)) * chartHeight;
+                return { x, y };
+            });
+
+            // Draw Area Gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+            gradient.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, height - padding);
+            points.forEach(p => ctx.lineTo(p.x, p.y));
+            ctx.lineTo(points[points.length - 1].x, height - padding);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw Line
+            ctx.beginPath();
+            points.forEach((p, idx) => {
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Draw End Point Indicator
+            const lastP = points[points.length - 1];
+            ctx.beginPath();
+            ctx.arc(lastP.x, lastP.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // Event Listeners for inputs
+        [aiSlider, templateSlider, backendSlider, retainerSlider].forEach(slider => {
+            slider.addEventListener('input', calculateMetrics);
+        });
+
+        // Preset Handlers
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const pKey = btn.getAttribute('data-preset');
+                const p = presets[pKey];
+                
+                aiSlider.value = p.ai;
+                templateSlider.value = p.template;
+                backendSlider.value = p.backend;
+                retainerSlider.value = p.retainer;
+
+                calculateMetrics();
+                showToast(`Loaded preset: ${btn.textContent}`);
+            });
+        });
+
+        // Utility Buttons
+        resetBtn.addEventListener('click', () => {
+            aiSlider.value = 40;
+            templateSlider.value = 60;
+            backendSlider.value = 30;
+            retainerSlider.value = 1500;
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            calculateMetrics();
+            showToast('Reset to default values');
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const state = {
+                ai: aiSlider.value,
+                template: templateSlider.value,
+                backend: backendSlider.value,
+                retainer: retainerSlider.value
+            };
+            localStorage.setItem('freelance_survival_state', JSON.stringify(state));
+            showToast('State saved to device!');
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "Metric,Value\n"
+                + `AI Integration,${aiSlider.value}%\n`
+                + `Template Reliance,${templateSlider.value}%\n`
+                + `Backend Expertise,${backendSlider.value}%\n`
+                + `Monthly Retainer,$${retainerSlider.value}\n`
+                + `Survival Index,${survivalScoreVal.textContent}\n`;
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "freelance_survival_report.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV Report Downloaded');
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const text = `My Freelance Survival Index is ${survivalScoreVal.textContent}. Check out your web dev future status!`;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied summary to clipboard!');
+            }).catch(() => {
+                showToast('Failed to copy');
+            });
+        });
+
+        // Load saved state on startup if exists
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('freelance_survival_state');
+            if (saved) {
+                try {
+                    const p = JSON.parse(saved);
+                    aiSlider.value = p.ai;
+                    templateSlider.value = p.template;
+                    backendSlider.value = p.backend;
+                    retainerSlider.value = p.retainer;
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+            calculateMetrics();
+        });
+
+        window.addEventListener('resize', calculateMetrics);
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
