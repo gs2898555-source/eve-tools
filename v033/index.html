@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Agent Root Cause Debugging Cheatsheet Pack</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --card-bg: #0f172a;
+            --card-border: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.15);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            line-height: 1.5;
+            padding: 12px;
+            max-width: 480px;
+            margin: 0 auto;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Utility & Layout */
+        .glass-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.025em; color: var(--text); }
+        h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+        p { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 12px; }
+
+        /* Header / Hero */
+        .hero {
+            text-align: center;
+            padding: 12px 0 20px 0;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--accent-glow);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+        }
+        .hero h1 span { color: var(--accent); }
+        
+        .price-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 1) 0%, rgba(30, 41, 59, 1) 100%);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+        .price-banner .price {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--success);
+        }
+        .price-banner .price s {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-left: 6px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: var(--card-border);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .tab {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .tab.active {
+            background: var(--card-bg);
+            color: var(--accent);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Interactive Time Calculator */
+        .calc-group {
+            margin-bottom: 12px;
+        }
+        .calc-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+        .calc-group label span { color: var(--accent); }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--card-border);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .visual-output {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+            text-align: center;
+        }
+        .metric-box {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--card-border);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .metric-box .val {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--success);
+        }
+        .metric-box .lbl {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* Search Bar */
+        .search-box {
+            position: relative;
+            margin-bottom: 14px;
+        }
+        .search-box input {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            padding: 10px 12px 10px 36px;
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus {
+            border-color: var(--accent);
+        }
+        .search-box svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            stroke: var(--text-muted);
+        }
+
+        /* Cheatsheet Steps / Commands */
+        .prompt-card {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        .prompt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .prompt-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .prompt-tag {
+            font-size: 0.6rem;
+            background: var(--card-border);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent);
+            font-family: var(--font-mono);
+        }
+        pre {
+            background: #040810;
+            border: 1px solid var(--card-border);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: #e2e8f0;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-bottom: 8px;
+        }
+
+        /* Action Buttons */
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .btn {
+            flex: 1;
+            background: var(--accent);
+            color: #040810;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-secondary {
+            background: var(--card-border);
+            color: var(--text);
+            box-shadow: none;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .btn-secondary:hover { background: #2a364f; }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+        }
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .checklist li:last-child { border-bottom: none; }
+        .checklist input[type="checkbox"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--text-muted);
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+        }
+        .checklist input[type="checkbox"]:checked {
+            background: var(--success);
+            border-color: var(--success);
+        }
+        .checklist input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #040810;
+            font-size: 11px;
+            font-weight: 900;
+        }
+        .checklist li.checked span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-bottom: 12px;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--card-border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #040810;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Canvas Chart container */
+        .chart-box {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            margin-top: 10px;
+        }
+        
+        .footer-utility {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px solid var(--card-border);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+        .footer-utility button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Command copied to clipboard!</div>
+
+    <!-- Hero Header -->
+    <header class="hero">
+        <div class="badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Production Ready Cheatsheet Pack
+        </div>
+        <h1>AI Agent Root Cause <span>Debug Pack</span></h1>
+        <p>Instant prompt formulas & read-only autonomous playbooks for rapid AWS incident mitigation.</p>
+    </header>
+
+    <!-- Price & Instant Buy Banner -->
+    <div class="price-banner">
+        <div>
+            <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Instant Digital Download</div>
+            <div class="price">$9 <s>$49</s></div>
+        </div>
+        <button class="btn" style="flex: unset; padding: 8px 16px; font-size: 0.75rem;" onclick="triggerCheckout()">Get Full PDF Kit</button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('workbench')">⚡ Workbench</button>
+        <button class="tab" onclick="switchTab('calculator')">📊 ROI Calc</button>
+        <button class="tab" onclick="switchTab('checklist')">✅ Audit Steps</button>
+    </div>
+
+    <!-- TAB 1: WORKBENCH (Prompts & Commands) -->
+    <div id="tab-workbench" class="tab-content active">
+        <div class="glass-card">
+            <h2>
+                <span>Prompt Formulas</span>
+                <span style="font-size: 0.65rem; color: var(--accent); font-weight: 400;">Tap to copy</span>
+            </h2>
+            
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="searchInput" placeholder="Search prompts (e.g. IAM, CloudWatch, RDS)..." oninput="filterPrompts()">
+            </div>
+
+            <div id="promptsContainer">
+                <!-- Prompt 1 -->
+                <div class="prompt-card" data-tags="aws iam security policy permissions">
+                    <div class="prompt-header">
+                        <span class="prompt-title">1. IAM & Security Policy Audit</span>
+                        <span class="prompt-tag">AWS IAM</span>
+                    </div>
+                    <pre id="code-1">aws cloudtrail lookup-events --max-results 10 --query "Events[?contains(CloudTrailEvent, 'AccessDenied')]" | ai-agent analyze-iam --fix-json</pre>
+                    <button class="btn btn-secondary" style="width: 100%; padding: 6px; font-size: 0.7rem;" onclick="copyCode('code-1')">Copy Command</button>
+                </div>
+
+                <!-- Prompt 2 -->
+                <div class="prompt-card" data-tags="aws rds database connection pool latency">
+                    <div class="prompt-header">
+                        <span class="prompt-title">2. RDS Connection Spike Triage</span>
+                        <span class="prompt-tag">AWS RDS</span>
+                    </div>
+                    <pre id="code-2">aws rds describe-db-log-files --db-instance-identifier prod-db-1 | ai-agent summarize-errors --focus "max_connections"</pre>
+                    <button class="btn btn-secondary" style="width: 100%; padding: 6px; font-size: 0.7rem;" onclick="copyCode('code-2')">Copy Command</button>
+                </div>
+
+                <!-- Prompt 3 -->
+                <div class="prompt-card" data-tags="aws lambda timeout memory bottleneck">
+                    <div class="prompt-header">
+                        <span class="prompt-title">3. Lambda Timeout & Memory Leak Finder</span>
+                        <span class="prompt-tag">AWS Lambda</span>
+                    </div>
+                    <pre id="code-3">aws logs filter-log-events --log-group-name /aws/lambda/checkout-api --filter-pattern "Task timed out" | ai-agent suggest-timeout-ramp</pre>
+                    <button class="btn btn-secondary" style="width: 100%; padding: 6px; font-size: 0.7rem;" onclick="copyCode('code-3')">Copy Command</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: ROI CALCULATOR -->
+    <div id="tab-calculator" class="tab-content">
+        <div class="glass-card">
+            <h2>Incident Cost Simulator</h2>
+            <p>Calculate how much engineer downtime you save using AI automated root cause analysis.</p>
+
+            <div class="calc-group">
+                <label>Incidents per Month: <span id="valIncidents">12</span></label>
+                <input type="range" id="incidents" min="1" max="50" value="12" oninput="updateCalculator()">
+            </div>
+
+            <div class="calc-group">
+                <label>Avg Manual Debug Time (Hours): <span id="valHours">4.5</span></label>
+                <input type="range" id="hours" min="0.5" max="12" step="0.5" value="4.5" oninput="updateCalculator()">
+            </div>
+
+            <div class="calc-group">
+                <label>Engineer Hourly Rate ($): <span id="valRate">95</span></label>
+                <input type="range" id="rate" min="40" max="250" step="5" value="95" oninput="updateCalculator()">
+            </div>
+
+            <div class="visual-output">
+                <div class="metric-box">
+                    <div class="val" id="outSavedHours">248 hrs</div>
+                    <div class="lbl">Hours Saved/Yr</div>
+                </div>
+                <div class="metric-box">
+                    <div class="val" id="outSavedMoney">$23,560</div>
+                    <div class="lbl">Annual Savings</div>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="roiChart" width="400" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: CHECKLIST & WORKFLOW -->
+    <div id="tab-checklist" class="tab-content">
+        <div class="glass-card">
+            <h2>
+                <span>Safe Triage Workflow</span>
+                <span id="progressText" style="font-size: 0.75rem; color: var(--success);">0%</span>
+            </h2>
+            <div class="progress-container">
+                <div class="progress-bar-bg">
+                    <div id="progressBar" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <ul class="checklist" id="auditChecklist">
+                <li onclick="toggleCheck(this)"><input type="checkbox"><span>Verify AI agent runs in Read-Only Mode (IAM role inspection)</span></li>
+                <li onclick="toggleCheck(this)"><input type="checkbox"><span>Export CloudWatch logs tail into secure agent context window</span></li>
+                <li onclick="toggleCheck(this)"><input type="checkbox"><span>Cross-reference VPC Flow Logs for blocked security groups</span></li>
+                <li onclick="toggleCheck(this)"><input type="checkbox"><span>Execute automated rollback simulation script if timeout persists</span></li>
+                <li onclick="toggleCheck(this)"><input type="checkbox"><span>Post AI root cause summary to incident Slack/PagerDuty channel</span></li>
+            </ul>
+
+            <button class="btn btn-secondary" style="width: 100%; margin-top: 14px; font-size: 0.75rem;" onclick="resetChecklist()">Reset Checklist</button>
+        </div>
+    </div>
+
+    <!-- Utility Footer Controls -->
+    <footer class="footer-utility">
+        <span>State saved locally</span>
+        <div>
+            <button onclick="resetAllState()">Reset Defaults</button> | 
+            <button onclick="exportStateJSON()">Export JSON</button>
+        </div>
+    </footer>
+
+    <!-- Script Application Logic -->
+    <script>
+        // Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if(tabId === 'workbench') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('tab-workbench').classList.add('active');
+            } else if(tabId === 'calculator') {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('tab-calculator').classList.add('active');
+                drawChart();
+            } else if(tabId === 'checklist') {
+                document.querySelectorAll('.tab')[2].classList.add('active');
+                document.getElementById('tab-checklist').classList.add('active');
+            }
+        }
+
+        // Toast Notification Helper
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Copy Code Function
+        function copyCode(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Command copied to clipboard!");
+            });
+        }
+
+        // Live Search Filter for Prompts
+        function filterPrompts() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.prompt-card');
+            
+            cards.forEach(card => {
+                const tags = card.getAttribute('data-tags');
+                const content = card.innerText.toLowerCase();
+                if(tags.includes(query) || content.includes(query)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // ROI Calculator Logic
+        function updateCalculator() {
+            const incidents = parseInt(document.getElementById('incidents').value);
+            const hours = parseFloat(document.getElementById('hours').value);
+            const rate = parseInt(document.getElementById('rate').value);
+
+            document.getElementById('valIncidents').textContent = incidents;
+            document.getElementById('valHours').textContent = hours;
+            document.getElementById('valRate').textContent = rate;
+
+            // AI reduces triage time by ~80% (from hours to seconds/minutes)
+            const hoursSavedPerYear = Math.round(incidents * hours * 0.8 * 12);
+            const moneySavedPerYear = hoursSavedPerYear * rate;
+
+            document.getElementById('outSavedHours').textContent = hoursSavedPerYear + ' hrs';
+            document.getElementById('outSavedMoney').textContent = '$' + moneySavedPerYear.toLocaleString();
+
+            saveState();
+            drawChart();
+        }
+
+        // Simple Canvas Chart Renderer
+        function drawChart() {
+            const canvas = document.getElementById('roiChart');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const incidents = parseInt(document.getElementById('incidents').value);
+            const hours = parseFloat(document.getElementById('hours').value);
+            
+            // Generate simple visual comparison bars (Manual vs AI Agent)
+            const manualCost = incidents * hours;
+            const aiCost = manualCost * 0.2;
+
+            const maxVal = Math.max(manualCost, 50);
+
+            const barWidth = 40;
+            const x1 = 80;
+            const x2 = 260;
+
+            // Manual Bar
+            const h1 = (manualCost / maxVal) * (height - 30);
+            ctx.fillStyle = '#f87171';
+            ctx.fillRect(x1, height - h1 - 15, barWidth, h1);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px sans-serif';
+            ctx.fillText('Manual (' + manualCost.toFixed(0) + 'h)', x1 - 10, height - 2);
+
+            // AI Agent Bar
+            const h2 = (aiCost / maxVal) * (height - 30);
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(x2, height - h2 - 15, barWidth, h2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillText('AI Agent (' + aiCost.toFixed(1) + 'h)', x2 - 10, height - 2);
+        }
+
+        // Checklist State Handler
+        function toggleCheck(liElement) {
+            const checkbox = liElement.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            if(checkbox.checked) {
+                liElement.classList.add('checked');
+            } else {
+                liElement.classList.remove('checked');
+            }
+            updateProgress();
+            saveState();
+        }
+
+        function updateProgress() {
+            const items = document.querySelectorAll('.checklist li');
+            const checked = document.querySelectorAll('.checklist input[type="checkbox"]:checked');
+            const percent = Math.round((checked.length / items.length) * 100);
+            
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('progressText').textContent = percent + '%';
+        }
+
+        function resetChecklist() {
+            document.querySelectorAll('.checklist input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('.checklist li').forEach(li => li.classList.remove('checked'));
+            updateProgress();
+            saveState();
+        }
+
+        // Checkout Simulator
+        function triggerCheckout() {
+            showToast("Redirecting to secure checkout ($9)...");
+        }
+
+        // LocalStorage Persistence
+        function saveState() {
+            const state = {
+                incidents: document.getElementById('incidents').value,
+                hours: document.getElementById('hours').value,
+                rate: document.getElementById('rate').value,
+                checklist: Array.from(document.querySelectorAll('.checklist input[type="checkbox"]')).map(cb => cb.checked)
+            };
+            localStorage.setItem('ai_debug_cheatsheet_state', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('ai_debug_cheatsheet_state');
+            if(!saved) return;
+            try {
+                const state = JSON.parse(saved);
+                if(state.incidents) document.getElementById('incidents').value = state.incidents;
+                if(state.hours) document.getElementById('hours').value = state.hours;
+                if(state.rate) document.getElementById('rate').value = state.rate;
+                
+                if(state.checklist) {
+                    const items = document.querySelectorAll('.checklist li');
+                    state.checklist.forEach((isChecked, index) => {
+                        if(items[index]) {
+                            const cb = items[index].querySelector('input[type="checkbox"]');
+                            cb.checked = isChecked;
+                            if(isChecked) items[index].classList.add('checked');
+                        }
+                    });
+                }
+                updateCalculator();
+                updateProgress();
+            } catch(e) {
+                console.error("Failed to load state", e);
+            }
+        }
+
+        function resetAllState() {
+            localStorage.removeItem('ai_debug_cheatsheet_state');
+            document.getElementById('incidents').value = 12;
+            document.getElementById('hours').value = 4.5;
+            document.getElementById('rate').value = 95;
+            resetChecklist();
+            updateCalculator();
+            showToast("Defaults restored!");
+        }
+
+        function exportStateJSON() {
+            const state = localStorage.getItem('ai_debug_cheatsheet_state') || '{}';
+            const blob = new Blob([state], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ai-debug-session.json';
+            a.click();
+            showToast("Session state exported!");
+        }
+
+        // Initialize App on Load
+        window.onload = function() {
+            loadState();
+            updateCalculator();
+        };
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
