@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portable GPU macOS VM on Windows — Compatibility Checker</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --card-bg: #0f172a;
+            --card-border: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.15);
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        header h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        header h1 span {
+            color: var(--accent);
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Dashboard Overview & Score */
+        .score-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .progress-ring-container {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            flex-shrink: 0;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-ring__circle-bg {
+            fill: none;
+            stroke: var(--card-border);
+            stroke-width: 8;
+        }
+
+        .progress-ring__circle {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 8;
+            stroke-linecap: round;
+            stroke-dasharray: 251.2;
+            stroke-dashoffset: 251.2;
+            transition: stroke-dashoffset 0.5s ease-in-out, stroke 0.3s;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-text span {
+            display: block;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .progress-text small {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .score-details {
+            flex-grow: 1;
+        }
+
+        .score-details h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 6px;
+        }
+
+        .status-badge.ready { background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .status-badge.warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .status-badge.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            gap: 4px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font);
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--card-bg);
+            color: var(--accent);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        /* Tab Content Panels */
+        .panel {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel.active {
+            display: flex;
+        }
+
+        /* Hardware Spec Configurator */
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        @media(min-width: 480px) {
+            .spec-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .input-group label span {
+            color: var(--accent);
+            font-family: monospace;
+        }
+
+        select, input[type="text"] {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-family: var(--font);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        /* Interactive Checklist Workbench */
+        .search-box {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .search-box input {
+            padding-left: 36px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .checklist-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .checklist-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .checklist-container::-webkit-scrollbar-thumb {
+            background: var(--card-border);
+            border-radius: 4px;
+        }
+
+        .check-item {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .check-item.completed {
+            border-color: rgba(34, 197, 94, 0.4);
+            background: rgba(34, 197, 94, 0.02);
+        }
+
+        .check-item-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .check-item input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--card-border);
+            border-radius: 4px;
+            background: var(--card-bg);
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            margin-top: 2px;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .check-item input[type="checkbox"]:checked {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .check-item input[type="checkbox"]:checked::before {
+            content: "✓";
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .check-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .check-item.completed .check-title {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .check-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding-left: 28px;
+        }
+
+        .code-snippet {
+            margin-left: 28px;
+            background: #040810;
+            border: 1px solid var(--card-border);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            word-break: break-all;
+        }
+
+        .copy-code-btn {
+            background: var(--card-border);
+            border: none;
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+
+        .copy-code-btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        /* Utility Action Bar */
+        .action-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: var(--font);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            background: #0ea5e9;
+            color: var(--bg);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--card-bg);
+            border: 1px solid var(--accent);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Portable GPU macOS VM <span>Compatibility</span></h1>
+            <p>Windows Thunderbolt / OCuLink eGPU macOS Virtualization Workbench</p>
+        </header>
+
+        <!-- Live Score Dashboard Card -->
+        <div class="card">
+            <div class="score-section">
+                <div class="progress-ring-container">
+                    <svg class="progress-ring" viewBox="0 0 100 100">
+                        <circle class="progress-ring__circle-bg" cx="50" cy="50" r="40"></circle>
+                        <circle class="progress-ring__circle" id="scoreRing" cx="50" cy="50" r="40"></circle>
+                    </svg>
+                    <div class="progress-text">
+                        <span id="scoreValue">0%</span>
+                        <small>Ready</small>
+                    </div>
+                </div>
+                <div class="score-details">
+                    <h2>System Readiness</h2>
+                    <p id="readinessDesc" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Configure your hardware & complete setup steps below.</p>
+                    <div id="statusBadge" class="status-badge warning">Analyzing Setup</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('specs')">1. Hardware</button>
+            <button class="tab-btn" onclick="switchTab('workbench')">2. Setup Steps</button>
+            <button class="tab-btn" onclick="switchTab('export')">3. Summary</button>
+        </div>
+
+        <!-- Tab 1: Hardware Spec Configurator -->
+        <div id="panel-specs" class="panel active card">
+            <div class="section-title">Host & eGPU Specifications</div>
+            <div class="spec-grid">
+                <div class="input-group">
+                    <label>CPU Architecture <span id="lbl-cpu">Intel Core (Haswell+)</span></label>
+                    <select id="cpuType" onchange="updateCompatibility()">
+                        <option value="intel">Intel Core (Native/Best QEMU)</option>
+                        <option value="amd">AMD Ryzen (Requires Patch)</option>
+                        <option value="intel-old">Intel Older (Gen 3 or lower)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>GPU Pass-Through <span id="lbl-gpu">AMD RX 5000/6000 (Navi)</span></label>
+                    <select id="gpuModel" onchange="updateCompatibility()">
+                        <option value="amd-navi">AMD RX 5000/6000 Series (Ideal)</option>
+                        <option value="amd-vega">AMD Vega Series (Supported)</option>
+                        <option value="nvidia">NVIDIA RTX (No macOS Driver)</option>
+                        <option value="igpu">Intel Integrated / None</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Enclosure Interface <span id="lbl-interface">Thunderbolt 3/4</span></label>
+                    <select id="connInterface" onchange="updateCompatibility()">
+                        <option value="tb">Thunderbolt 3/4 eGPU Enclosure</option>
+                        <option value="oculink">OCuLink Direct PCIe x4</option>
+                        <option value="usb">USB-C Hub (No PCIe Passthrough)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Host RAM Allocation <span id="ramVal">32 GB</span></label>
+                    <select id="ramAlloc" onchange="updateCompatibility()">
+                        <option value="16">16 GB RAM Assigned</option>
+                        <option value="32" selected>32 GB RAM Assigned</option>
+                        <option value="64">64 GB+ RAM Assigned</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Interactive Checklist Workbench -->
+        <div id="panel-workbench" class="panel card">
+            <div class="section-title">Deployment Workbench</div>
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Filter steps..." oninput="filterChecklist()">
+            </div>
+            <div class="checklist-container" id="checkListContainer">
+                <!-- Checklist items injected via JS -->
+            </div>
+        </div>
+
+        <!-- Tab 3: Summary & JSON Export -->
+        <div id="panel-export" class="panel card">
+            <div class="section-title">Configuration Export</div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Review your finalized portable macOS setup configuration state or copy full command payload.</p>
+            
+            <div class="input-group" style="margin-bottom: 14px;">
+                <label>Generated QEMU / Config JSON</label>
+                <div style="background: #040810; border: 1px solid var(--card-border); padding: 12px; border-radius: 8px; font-family: monospace; font-size: 0.75rem; color: var(--accent); max-height: 150px; overflow-y: auto;" id="jsonOutput">
+                    {/* dynamic json */}
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button class="btn btn-primary" onclick="copyJSON()">Copy JSON</button>
+                <button class="btn" onclick="saveState()">Save State</button>
+                <button class="btn" onclick="resetDefaults()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">Action completed successfully!</div>
+
+    <script>
+        // Checklist Data Store
+        const checklistData = [
+            {
+                id: 'chk-1',
+                title: 'Enable VT-d / AMD-Vi in BIOS',
+                desc: 'Required for PCIe device passthrough to the QEMU/KVM virtual machine.',
+                code: 'bcdedit /set hypervisorlaunchtype off',
+                category: 'bios'
+            },
+            {
+                id: 'chk-2',
+                title: 'Configure Thunderbolt Hot-Plug Security',
+                desc: 'Set BIOS security to "No Security" or "User Authorization" for eGPU stability.',
+                code: 'TBT Root Port -> Enabled',
+                category: 'bios'
+            },
+            {
+                id: 'chk-3',
+                title: 'Dump ACPI Tables (Optional for SSDT)',
+                desc: 'Extract host DSDT/SSDT tables for proper power management mapping.',
+                code: 'acpidump -b -z && iasl -d *.dat',
+                category: 'acpi'
+            },
+            {
+                id: 'chk-4',
+                title: 'Bind eGPU to VFIO / WinDivert Driver',
+                desc: 'Unload standard Windows display driver via Device Manager or DevCon.',
+                code: 'pnputil /disable-device "PCI\\VEN_1002&DEV_73FF..."',
+                category: 'driver'
+            },
+            {
+                id: 'chk-5',
+                title: 'Prepare OpenCore EFI Image',
+                desc: 'Build specialized config.plist with WhateverGreen and Lilu kexts.',
+                code: 'qemu-img create -f raw macOS_NVRAM.img 64M',
+                category: 'vm'
+            },
+            {
+                id: 'chk-6',
+                title: 'Launch QEMU with VFIO GPU Passthrough',
+                desc: 'Pass primary discrete GPU via vfio-pci to macOS guest instance.',
+                code: '-device vfio-pci,host=01:00.0,multifunction=on,romfile=gpu.rom',
+                category: 'vm'
+            }
+        ];
+
+        // App State
+        let appState = {
+            cpu: 'intel',
+            gpu: 'amd-navi',
+            interface: 'tb',
+            ram: '32',
+            completedSteps: {}
+        };
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderChecklist();
+            updateCompatibility();
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+
+            if(tabName === 'specs') {
+                document.querySelector('.tabs button:nth-child(1)').classList.add('active');
+                document.getElementById('panel-specs').classList.add('active');
+            } else if(tabName === 'workbench') {
+                document.querySelector('.tabs button:nth-child(2)').classList.add('active');
+                document.getElementById('panel-workbench').classList.add('active');
+            } else if(tabName === 'export') {
+                document.querySelector('.tabs button:nth-child(3)').classList.add('active');
+                document.getElementById('panel-export').classList.add('active');
+                generateJSONOutput();
+            }
+        }
+
+        function updateCompatibility() {
+            appState.cpu = document.getElementById('cpuType').value;
+            appState.gpu = document.getElementById('gpuModel').value;
+            appState.interface = document.getElementById('connInterface').value;
+            appState.ram = document.getElementById('ramAlloc').value;
+
+            // Update UI labels
+            document.getElementById('lbl-cpu').innerText = document.getElementById('cpuType').selectedOptions[0].text;
+            document.getElementById('lbl-gpu').innerText = document.getElementById('gpuModel').selectedOptions[0].text;
+            document.getElementById('lbl-interface').innerText = document.getElementById('connInterface').selectedOptions[0].text;
+            document.getElementById('ramVal').innerText = appState.ram + ' GB';
+
+            // Calculate Compatibility Score based on selections
+            let score = 50; // base setup
+            if (appState.cpu === 'intel') score += 20;
+            else if (appState.cpu === 'amd') score += 10;
+
+            if (appState.gpu === 'amd-navi' || appState.gpu === 'amd-vega') score += 25;
+            else if (appState.gpu === 'nvidia') score -= 30;
+
+            if (appState.interface === 'tb' || appState.interface === 'oculink') score += 15;
+            else if (appState.interface === 'usb') score -= 25;
+
+            score = Math.max(0, Math.min(100, score));
+
+            // Update Ring Graph
+            const circle = document.getElementById('scoreRing');
+            const radius = circle.r.baseVal.value;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (score / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+
+            document.getElementById('scoreValue').innerText = score + '%';
+
+            // Status Badge & Description
+            const badge = document.getElementById('statusBadge');
+            const desc = document.getElementById('readinessDesc');
+
+            if (score >= 80) {
+                circle.style.stroke = 'var(--success)';
+                badge.className = 'status-badge ready';
+                badge.innerText = 'Fully Compatible';
+                desc.innerText = 'Your hardware layout is optimized for portable eGPU macOS virtualization.';
+            } else if (score >= 50) {
+                circle.style.stroke = 'var(--warning)';
+                badge.className = 'status-badge warning';
+                badge.innerText = 'Conditional Setup';
+                desc.innerText = 'Setup is viable with specific configuration workarounds or driver patches.';
+            } else {
+                circle.style.stroke = 'var(--danger)';
+                badge.className = 'status-badge danger';
+                badge.innerText = 'Incompatible Hardware';
+                desc.innerText = 'Selected hardware lacks required macOS driver support or bus passthrough.';
+            }
+
+            saveStateToStorage();
+        }
+
+        function renderChecklist(filterText = '') {
+            const container = document.getElementById('checkListContainer');
+            container.innerHTML = '';
+
+            const filtered = checklistData.filter(item => 
+                item.title.toLowerCase().includes(filterText.toLowerCase()) || 
+                item.desc.toLowerCase().includes(filterText.toLowerCase())
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 20px;">No matching setup steps found.</div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const isChecked = appState.completedSteps[item.id] || false;
+                const div = document.createElement('div');
+                div.className = `check-item ${isChecked ? 'completed' : ''}`;
+                div.innerHTML = `
+                    <div class="check-item-header" onclick="toggleStep('${item.id}')">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleStep('${item.id}')">
+                        <span class="check-title">${item.title}</span>
+                    </div>
+                    <div class="check-desc">${item.desc}</div>
+                    ${item.code ? `
+                        <div class="code-snippet">
+                            <span>${item.code}</span>
+                            <button class="copy-code-btn" onclick="copySnippet('${item.code}')">Copy</button>
+                        </div>
+                    ` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function toggleStep(id) {
+            appState.completedSteps[id] = !appState.completedSteps[id];
+            renderChecklist(document.getElementById('searchInput').value);
+            saveStateToStorage();
+        }
+
+        function filterChecklist() {
+            const query = document.getElementById('searchInput').value;
+            renderChecklist(query);
+        }
+
+        function copySnippet(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Snippet copied to clipboard!');
+            });
+        }
+
+        function copyJSON() {
+            const jsonStr = document.getElementById('jsonOutput').innerText;
+            navigator.clipboard.writeText(jsonStr).then(() => {
+                showToast('Configuration JSON copied!');
+            });
+        }
+
+        function generateJSONOutput() {
+            const summary = {
+                target: "Portable GPU macOS VM on Windows",
+                hardware: {
+                    cpu: appState.cpu,
+                    gpu: appState.gpu,
+                    interface: appState.interface,
+                    ramGB: appState.ram
+                },
+                checklistProgress: appState.completedSteps,
+                timestamp: new Date().toISOString()
+            };
+            document.getElementById('jsonOutput').innerText = JSON.stringify(summary, null, 2);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function saveStateToStorage() {
+            localStorage.setItem('macos_vm_compat_state', JSON.stringify(appState));
+        }
+
+        function saveState() {
+            saveStateToStorage();
+            showToast('State successfully saved to localStorage!');
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('macos_vm_compat_state');
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                    document.getElementById('cpuType').value = appState.cpu || 'intel';
+                    document.getElementById('gpuModel').value = appState.gpu || 'amd-navi';
+                    document.getElementById('connInterface').value = appState.interface || 'tb';
+                    document.getElementById('ramAlloc').value = appState.ram || '32';
+                } catch(e) {
+                    console.error('Failed to load saved state', e);
+                }
+            }
+        }
+
+        function resetDefaults() {
+            localStorage.removeItem('macos_vm_compat_state');
+            appState = {
+                cpu: 'intel',
+                gpu: 'amd-navi',
+                interface: 'tb',
+                ram: '32',
+                completedSteps: {}
+            };
+            document.getElementById('cpuType').value = 'intel';
+            document.getElementById('gpuModel').value = 'amd-navi';
+            document.getElementById('connInterface').value = 'tb';
+            document.getElementById('ramAlloc').value = '32';
+            renderChecklist();
+            updateCompatibility();
+            showToast('Settings reset to defaults.');
+        }
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
