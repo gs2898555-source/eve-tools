@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Agent Root Cause Debugging Cheatsheet for Mobile Devs</title>
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --border-color: #1e293b;
+            --border-glow: #38bdf833;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #0284c7;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.5;
+            padding: 12px;
+            max-width: 600px;
+            margin: 0 auto;
+            font-size: 14px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0 16px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+            background: linear-gradient(to right, #f8fafc, var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--border-glow);
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Progress Bar Widget */
+        .progress-container {
+            margin-bottom: 8px;
+        }
+
+        .progress-bar-bg {
+            background: var(--bg-main);
+            border-radius: 6px;
+            height: 10px;
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* Interactive Tabs */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            background: var(--bg-main);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--accent-cyan);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Checklist Items */
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .checklist-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .checklist-item input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-muted);
+            border-radius: 4px;
+            background: var(--bg-main);
+            cursor: pointer;
+            margin-top: 2px;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .checklist-item input[type="checkbox"]:checked {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+
+        .checklist-item input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            color: var(--bg-main);
+            font-size: 12px;
+            font-weight: 900;
+            top: 1px;
+            left: 4px;
+        }
+
+        .check-text {
+            font-size: 13px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check-text strong {
+            display: block;
+            color: var(--text-main);
+            margin-bottom: 2px;
+        }
+
+        .check-text span {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        /* Search input */
+        .search-box {
+            width: 100%;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-size: 13px;
+            margin-bottom: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        /* Command Box / Code Snippets */
+        .cmd-box {
+            background: #040810;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #38bdf8;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            overflow-x: auto;
+        }
+
+        .cmd-text {
+            white-space: nowrap;
+            overflow-x: auto;
+            padding-right: 10px;
+        }
+
+        .copy-btn {
+            background: var(--border-color);
+            border: none;
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+        }
+
+        /* AI Debugger Simulator */
+        .simulator-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .input-group select, .input-group input {
+            width: 100%;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .run-ai-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+            transition: opacity 0.2s;
+        }
+
+        .run-ai-btn:active {
+            opacity: 0.8;
+        }
+
+        .ai-output-box {
+            background: var(--bg-main);
+            border: 1px dashed var(--accent-cyan);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            min-height: 80px;
+            max-height: 180px;
+            overflow-y: auto;
+            color: #a5f3fc;
+        }
+
+        /* Utility Actions Toolbar */
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .tool-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 10px 4px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            color: var(--text-main);
+            border-color: var(--accent-cyan);
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .severity-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .sev-high { background: rgba(244, 63, 94, 0.2); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.4); }
+        .sev-med { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.4); }
+        .sev-low { background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald); border: 1px solid rgba(16, 185, 129, 0.4); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span class="badge">Indie Dev Edition v2.4</span>
+        <h1>AI Agent Root Cause Debugging</h1>
+        <p class="subtitle">Secure AWS auditing & autonomous agent deployment checklists</p>
+    </header>
+
+    <!-- Progress Tracker Card -->
+    <div class="card">
+        <div class="card-title">
+            <span>Audit Readiness Score</span>
+            <span id="score-val" style="color: var(--accent-cyan);">0%</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+        <div class="progress-stats">
+            <span id="tasks-completed">0 of 9 tasks completed</span>
+            <span id="audit-status">Status: Action Required</span>
+        </div>
+    </div>
+
+    <!-- Interactive Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('checklist')">Checklist</button>
+        <button class="tab-btn" onclick="switchTab('aws')">AWS Top 3</button>
+        <button class="tab-btn" onclick="switchTab('simulator')">AI Simulator</button>
+    </div>
+
+    <!-- TAB 1: CHECKLIST WORKBENCH -->
+    <div id="tab-checklist" class="tab-content active">
+        <div class="card">
+            <input type="text" class="search-box" id="search-input" placeholder="Filter checks (e.g., IAM, tokens, timeout)..." oninput="filterChecklist()">
+            
+            <div id="checklist-container">
+                <!-- Dynamically populated or static HTML checklist with IDs -->
+                <div class="checklist-item" data-keywords="iam least privilege read only credentials">
+                    <input type="checkbox" id="chk-1" onchange="updateProgress()">
+                    <label for="chk-1" class="check-text">
+                        <strong>Enforce Read-Only IAM Policy</strong>
+                        <span>Ensure autonomous agent tokens cannot alter live production infrastructure or modify RDS tables.</span>
+                    </label>
+                </div>
+                <div class="cmd-box">
+                    <span class="cmd-text">aws iam attach-role-policy --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+
+                <div class="checklist-item" style="margin-top: 14px;" data-keywords="timeout lambda api gateway limit seconds">
+                    <input type="checkbox" id="chk-2" onchange="updateProgress()">
+                    <label for="chk-2" class="check-text">
+                        <strong>API Gateway & Lambda Timeout Alignment</strong>
+                        <span>Prevent infinite agent hanging loops by capping execution limits to 29 seconds max.</span>
+                    </label>
+                </div>
+                <div class="cmd-box">
+                    <span class="cmd-text">aws lambda update-function-configuration --timeout 29</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+
+                <div class="checklist-item" style="margin-top: 14px;" data-keywords="vpc subnet security group egress proxy">
+                    <input type="checkbox" id="chk-3" onchange="updateProgress()">
+                    <label for="chk-3" class="check-text">
+                        <strong>Strict VPC Egress Filtering</strong>
+                        <span>Lock down outbound traffic to prevent unverified API payload leaks from mobile backends.</span>
+                    </label>
+                </div>
+                <div class="cmd-box">
+                    <span class="cmd-text">aws ec2 create-security-group --group-name AgentProxy --description "Egress lock"</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+
+                <div class="checklist-item" style="margin-top: 14px;" data-keywords="secrets manager rotation api key">
+                    <input type="checkbox" id="chk-4" onchange="updateProgress()">
+                    <label for="chk-4" class="check-text">
+                        <strong>Automated Secrets Manager Rotation</strong>
+                        <span>Configure 7-day automatic key rotation for all third-party LLM endpoints.</span>
+                    </label>
+                </div>
+                <div class="cmd-box">
+                    <span class="cmd-text">aws secretsmanager rotate-secret --secret-id llm/api-key</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+
+                <div class="checklist-item" style="margin-top: 14px;" data-keywords="cloudwatch logs retention alarm metric">
+                    <input type="checkbox" id="chk-5" onchange="updateProgress()">
+                    <label for="chk-5" class="check-text">
+                        <strong>CloudWatch Token Cost Alarms</strong>
+                        <span>Set immediate SNS alerts if agent API call frequency exceeds threshold ($10/hr).</span>
+                    </label>
+                </div>
+                <div class="cmd-box">
+                    <span class="cmd-text">aws cloudwatch put-metric-alarm --alarm-name AgentCostSpike</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: AWS TOP 3 ROOT CAUSES -->
+    <div id="tab-aws" class="tab-content">
+        <div class="card">
+            <div class="card-title">
+                <span>1. IAM Trust Policy Misconfiguration</span>
+                <span class="severity-badge sev-high">Critical</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                Agent assumed an overly permissive cross-account role, allowing recursive execution calls that flooded AWS CloudTrail logs.
+            </p>
+            <div class="cmd-box">
+                <span class="cmd-text">aws iam get-role --role-name AgentExecutionRole</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>2. DynamoDB Partition Key Hotspotting</span>
+                <span class="severity-badge sev-med">Medium</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                Uncached mobile client telemetry caused concurrent agent read spikes on a single default partition key (`PK#DEFAULT`).
+            </p>
+            <div class="cmd-box">
+                <span class="cmd-text">aws dynamodb describe-table --table-name MobileTelemetry</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>3. S3 Presigned URL Token Expiry Mismatch</span>
+                <span class="severity-badge sev-low">Low</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+                Agent payload ingestion failed because local device time drifted by >5 minutes from AWS server clock during HMAC signing.
+            </p>
+            <div class="cmd-box">
+                <span class="cmd-text">w3m time.google.com && ntpdate -u pool.ntp.org</span>
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: AI DEBUGGER SIMULATOR -->
+    <div id="tab-simulator" class="tab-content">
+        <div class="card">
+            <div class="card-title"><span>Instant Root Cause Analyzer</span></div>
+            <div class="simulator-grid">
+                <div class="input-group">
+                    <label>Select Mobile Framework</label>
+                    <select id="sim-framework">
+                        <option value="react-native">React Native / Expo</option>
+                        <option value="flutter">Flutter / Dart</option>
+                        <option value="native-swift">Native iOS (Swift)</option>
+                        <option value="native-kotlin">Native Android (Kotlin)</option>
+                    </select>
+                </div>
+                <div class="input-group" style="margin-top: 8px;">
+                    <label>Select AWS Symptom</label>
+                    <select id="sim-symptom">
+                        <option value="timeout">API Gateway 504 Gateway Timeout</option>
+                        <option value="throttling">DynamoDB ProvisionedThroughputExceeded</option>
+                        <option value="auth">Cognito 403 InvalidTokenException</option>
+                        <option value="cors">S3 CORS Policy Disallowed Origin</option>
+                    </select>
+                </div>
+            </div>
+            <button class="run-ai-btn" onclick="runAISimulation()" style="margin-top: 12px;">Run Read-Only AI Diagnostics</button>
+            
+            <div class="ai-output-box" id="ai-output">
+                // System ready. Click run above to parse AWS CloudTrail logs in &lt; 3 seconds...
+            </div>
+        </div>
+    </div>
+
+    <!-- Utility Toolbar -->
+    <div class="toolbar">
+        <button class="tool-btn" onclick="resetState()">Reset</button>
+        <button class="tool-btn" onclick="saveState()">Save State</button>
+        <button class="tool-btn" onclick="exportData()">Export JSON</button>
+        <button class="tool-btn" onclick="window.print()">Print PDF</button>
+    </div>
+
+    <div id="toast">Action completed successfully</div>
+
+    <script>
+        // Tab switching logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tabId === 'checklist') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tab-checklist').classList.add('active');
+            } else if (tabId === 'aws') {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tab-aws').classList.add('active');
+            } else if (tabId === 'simulator') {
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                document.getElementById('tab-simulator').classList.add('active');
+            }
+        }
+
+        // Checklist progress calculation
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+            const total = checkboxes.length;
+            let checked = 0;
+            
+            checkboxes.forEach(chk => {
+                if (chk.checked) checked++;
+            });
+
+            const percent = Math.round((checked / total) * 100);
+            document.getElementById('score-val').textContent = percent + '%';
+            document.getElementById('progress-fill').style.width = percent + '%';
+            document.getElementById('tasks-completed').textContent = `${checked} of ${total} tasks completed`;
+            
+            const statusEl = document.getElementById('audit-status');
+            if (percent === 100) {
+                statusEl.textContent = 'Status: Audit Passed 🚀';
+                statusEl.style.color = 'var(--accent-emerald)';
+            } else if (percent >= 50) {
+                statusEl.textContent = 'Status: Hardening In Progress';
+                statusEl.style.color = 'var(--accent-amber)';
+            } else {
+                statusEl.textContent = 'Status: Action Required';
+                statusEl.style.color = 'var(--text-muted)';
+            }
+        }
+
+        // Filter Checklist items live
+        function filterChecklist() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const items = document.querySelectorAll('.checklist-item');
+            
+            items.forEach(item => {
+                const keywords = item.getAttribute('data-keywords') || '';
+                const text = item.textContent.toLowerCase();
+                const cmdBox = item.nextElementSibling;
+                
+                if (text.includes(query) || keywords.includes(query)) {
+                    item.style.display = 'flex';
+                    if (cmdBox && cmdBox.classList.contains('cmd-box')) {
+                        cmdBox.style.display = 'flex';
+                    }
+                } else {
+                    item.style.display = 'none';
+                    if (cmdBox && cmdBox.classList.contains('cmd-box')) {
+                        cmdBox.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // Copy Code utility
+        function copyCode(btn) {
+            const cmdText = btn.previousElementSibling.textContent;
+            navigator.clipboard.writeText(cmdText).then(() => {
+                showToast('Command copied to clipboard!');
+            });
+        }
+
+        // AI Simulator Mock Engine
+        function runAISimulation() {
+            const framework = document.getElementById('sim-framework').value;
+            const symptom = document.getElementById('sim-symptom').value;
+            const outputBox = document.getElementById('ai-output');
+            
+            outputBox.innerHTML = `> Initializing read-only AWS CloudTrail parser...\n> Target framework: ${framework}\n> Scanning symptom: ${symptom}...\n`;
+            
+            setTimeout(() => {
+                let diagnostic = "";
+                if (symptom === 'timeout') {
+                    diagnostic = "[ROOT CAUSE FOUND in 0.84s]: Lambda execution context exceeded 30s limit due to unawaited async fetch inside mobile client batch loop. \n[FIX]: Wrap network calls with Promise.allSettled and add AbortController timeout.";
+                } else if (symptom === 'throttling') {
+                    diagnostic = "[ROOT CAUSE FOUND in 0.42s]: Partition key hotspotting detected on DynamoDB table 'MobileTelemetry'. All agent writes targeted PK#GLOBAL.\n[FIX]: Implement composite sort keys with random hash prefix (00-99).";
+                } else if (symptom === 'auth') {
+                    diagnostic = "[ROOT CAUSE FOUND in 0.61s]: Cognito identity token signature verification failed because client device system clock is skewed by +7 minutes.\n[FIX]: Force NTP sync on mobile app startup.";
+                } else {
+                    diagnostic = "[ROOT CAUSE FOUND in 0.35s]: S3 CORS policy missing header 'Access-Control-Allow-Methods: POST' for agent multi-part chunk uploads.\n[FIX]: Update S3 Bucket CORS configuration via AWS CLI.";
+                }
+                outputBox.innerHTML += `\n${diagnostic}\n\n> Audit completed successfully. Zero write operations executed.`;
+                showToast('AI Root Cause Identified!');
+            }, 800);
+        }
+
+        // Toast feedback
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // LocalStorage Persistence
+        function saveState() {
+            const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+            const state = {};
+            checkboxes.forEach((chk, idx) => {
+                state['chk_' + idx] = chk.checked;
+            });
+            localStorage.setItem('ai_debug_checklist', JSON.stringify(state));
+            showToast('Progress saved to device storage!');
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('ai_debug_checklist');
+            if (saved) {
+                const state = JSON.parse(saved);
+                const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+                checkboxes.forEach((chk, idx) => {
+                    if (state['chk_' + idx] !== undefined) {
+                        chk.checked = state['chk_' + idx];
+                    }
+                });
+                updateProgress();
+            }
+        }
+
+        function resetState() {
+            const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+            checkboxes.forEach(chk => chk.checked = false);
+            localStorage.removeItem('ai_debug_checklist');
+            updateProgress();
+            showToast('Checklist reset to default.');
+        }
+
+        // Export data as JSON file
+        function exportData() {
+            const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+            const data = {
+                timestamp: new Date().toISOString(),
+                edition: "Indie Dev Mobile AWS Cheatsheet",
+                tasks: Array.from(checkboxes).map((chk, i) => ({
+                    id: i + 1,
+                    checked: chk.checked,
+                    label: chk.nextElementSibling.querySelector('strong').textContent.trim()
+                }))
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ai-agent-audit-report.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Audit report exported!');
+        }
+
+        // Init on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateProgress();
+        });
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
