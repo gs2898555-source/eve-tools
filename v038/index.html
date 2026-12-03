@@ -289,7 +289,6 @@ exportJsonBtn.addEventListener('click', () => {
   const p = computeParameters();
   const blob = new Blob([JSON.stringify(p, null, 2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
-  const a = URL.createObjectURL(blob);
   const aEl = document.createElement('a');
   aEl.href = url;
   aEl.download = 'pq_parameters.json';
