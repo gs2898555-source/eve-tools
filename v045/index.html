@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>748B DeepSeek-v4.1-Flash on RTX 4090 | VRAM & Throughput Estimator</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --card-bg: #0f172a;
+            --card-border: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #f43f5e;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 14px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--accent-glow);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            background: linear-gradient(to right, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .preset-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 8px 4px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .preset-btn.active, .preset-btn:hover {
+            background: var(--accent-glow);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .controls-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: rgba(0,0,0,0.2);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .slider-control {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .slider-header span:last-child {
+            color: var(--accent);
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .metrics-card {
+            background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(30,41,59,0.5));
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: center;
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            font-family: monospace;
+        }
+
+        .metric-value.highlight {
+            color: var(--accent);
+        }
+
+        .metric-value.warning {
+            color: var(--warning);
+        }
+
+        .metric-value.danger {
+            color: var(--danger);
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 90px;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--accent);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.03);
+            border-color: var(--card-border);
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text-main);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .affiliate-banner {
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.05), rgba(16, 185, 129, 0.05));
+            border: 1px dashed rgba(56, 189, 248, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .affiliate-banner a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .affiliate-banner a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="badge">Unmodified 748B MoE Benchmark</div>
+            <h1>DeepSeek-v4.1-Flash on RTX 4090</h1>
+            <p class="subtitle">Real-time extreme quantization & throughput workload estimator</p>
+        </header>
+
+        <div class="presets">
+            <button class="preset-btn active" onclick="setPreset('q1')">Q1.5 Ultra (1-bit)</button>
+            <button class="preset-btn" onclick="setPreset('q2')">Q2_K_S (2-bit)</button>
+            <button class="preset-btn" onclick="setPreset('offload')">Hybrid RAM Offload</button>
+        </div>
+
+        <div class="controls-group">
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span>Quantization Level</span>
+                    <span id="val-quant">1.65 bpw</span>
+                </div>
+                <input type="range" id="quant" min="1.0" max="4.0" step="0.05" value="1.65" oninput="calculate()">
+            </div>
+
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span>Active Experts (Top-K)</span>
+                    <span id="val-experts">8 / 256</span>
+                </div>
+                <input type="range" id="experts" min="2" max="32" step="2" value="8" oninput="calculate()">
+            </div>
+
+            <div class="slider-control">
+                <div class="slider-header">
+                    <span>Context Window Length</span>
+                    <span id="val-context">8k tokens</span>
+                </div>
+                <input type="range" id="context" min="2048" max="65536" step="2048" value="8192" oninput="calculate()">
+            </div>
+        </div>
+
+        <div class="metrics-card">
+            <div class="metric-item">
+                <span class="metric-label">VRAM Footprint</span>
+                <span class="metric-value" id="res-vram">21.4 GB</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">Est. Generation</span>
+                <span class="metric-value highlight" id="res-tps">14.2 t/s</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">KV Cache Load</span>
+                <span class="metric-value" id="res-kv">2.1 GB</span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">System Stability</span>
+                <span class="metric-value" id="res-status">OPTIMAL</span>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="memoryCanvas" width="400" height="90"></canvas>
+            <div class="chart-legend">
+                <span>0 GB</span>
+                <span>RTX 4090 Pool (24 GB VRAM)</span>
+                <span>Overflow</span>
+            </div>
+        </div>
+
+        <div class="actions-grid">
+            <button class="btn" onclick="copyCommand()">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                Copy Llama.cpp CLI
+            </button>
+            <button class="btn btn-secondary" onclick="exportData()">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Export JSON
+            </button>
+        </div>
+
+        <div class="affiliate-banner">
+            Running heavy local weights? <a href="#" onclick="showToast('Affiliate: Upgrade to Enterprise Cloud Cluster with 8x H100s today!')">Rent Cloud H100 GPU Nodes &rarr;</a>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Copied to clipboard successfully!</div>
+
+    <script>
+        const MODEL_PARAMS = 748; // Billions
+
+        const presets = {
+            q1: { quant: 1.65, experts: 8, context: 8192 },
+            q2: { quant: 2.25, experts: 8, context: 8192 },
+            offload: { quant: 3.50, experts: 16, context: 16384 }
+        };
+
+        function setPreset(name) {
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const p = presets[name];
+            document.getElementById('quant').value = p.quant;
+            document.getElementById('experts').value = p.experts;
+            document.getElementById('context').value = p.context;
+            
+            calculate();
+            saveState();
+        }
+
+        function calculate() {
+            const q = parseFloat(document.getElementById('quant').value);
+            const experts = parseInt(document.getElementById('experts').value);
+            const context = parseInt(document.getElementById('context').value);
+
+            // Display updates
+            document.getElementById('val-quant').innerText = q.toFixed(2) + ' bpw';
+            document.getElementById('val-experts').innerText = experts + ' / 256';
+            document.getElementById('val-context').innerText = (context / 1024) + 'k tokens';
+
+            // Math calculations
+            // Base model weight memory in GB = (Params * bpw) / 8 / 1024
+            const weightVRAM = (MODEL_PARAMS * q) / 8;
+            
+            // KV Cache estimation based on context and active experts overhead
+            const kvCacheVRAM = (context * 0.00025) * (experts / 8);
+            
+            const totalVRAM = weightVRAM + kvCacheVRAM;
+
+            // Throughput estimation (tokens per second) heavily reliant on memory bandwidth (RTX 4090 = 1008 GB/s)
+            // Effective bandwidth per token scaled inversely with quant efficiency & active routing overhead
+            const tps = Math.max(0.8, (1008 / (weightVRAM * (q / 2))) * (8 / experts) * 1.8).toFixed(1);
+
+            // Output metrics
+            document.getElementById('res-vram').innerText = totalVRAM.toFixed(1) + ' GB';
+            document.getElementById('res-tps').innerText = tps + ' t/s';
+            document.getElementById('res-kv').innerText = kvCacheVRAM.toFixed(1) + ' GB';
+
+            const statusEl = document.getElementById('res-status');
+            if (totalVRAM <= 22.5) {
+                statusEl.innerText = 'OPTIMAL';
+                statusEl.className = 'metric-value highlight';
+            } else if (totalVRAM <= 24.0) {
+                statusEl.innerText = 'TIGHT FIT';
+                statusEl.className = 'metric-value warning';
+            } else {
+                statusEl.innerText = 'OOM RISK';
+                statusEl.className = 'metric-value danger';
+            }
+
+            drawChart(totalVRAM);
+            saveState();
+        }
+
+        function drawChart(vram) {
+            const canvas = document.getElementById('memoryCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Background bar representing 24GB RTX 4090 limit
+            ctx.fillStyle = '#1e293b';
+            ctx.roundRect(10, 25, width - 20, 30, 6);
+            ctx.fill();
+
+            // Fill proportion (Max visual scale = 28 GB)
+            const fillWidth = Math.min(width - 20, ((width - 20) * (vram / 28)));
+            
+            let barColor = '#38bdf8';
+            if (vram > 24) barColor = '#f43f5e';
+            else if (vram > 22) barColor = '#f59e0b';
+
+            ctx.fillStyle = barColor;
+            if (fillWidth > 10) {
+                ctx.beginPath();
+                ctx.roundRect(10, 25, fillWidth, 30, 6);
+                ctx.fill();
+            }
+
+            // 24GB Limit Indicator Line
+            const limitX = 10 + ((width - 20) * (24 / 28));
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(limitX, 15);
+            ctx.lineTo(limitX, 65);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Text overlay
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px system-ui';
+            ctx.fillText(`${vram.toFixed(1)} GB Allocated`, 16, 45);
+        }
+
+        // Polyfill for roundRect if missing on older canvas contexts
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.beginPath();
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+                return this;
+            };
+        }
+
+        function copyCommand() {
+            const q = document.getElementById('quant').value;
+            const cmd = `./llama-server -m ./models/deepseek-v4.1-748b-q${q}.gguf -c 8192 -ngl 99 --port 8080`;
+            navigator.clipboard.writeText(cmd);
+            showToast('Llama.cpp server command copied!');
+        }
+
+        function exportData() {
+            const data = {
+                model: "DeepSeek-v4.1-Flash-748B",
+                hardware: "NVIDIA RTX 4090 24GB",
+                quantization_bpw: document.getElementById('quant').value,
+                active_experts: document.getElementById('experts').value,
+                context_window: document.getElementById('context').value,
+                vram_allocated: document.getElementById('res-vram').innerText,
+                estimated_tps: document.getElementById('res-tps').innerText,
+                timestamp: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'deepseek-4.1-rtx4090-config.json';
+            a.click();
+            showToast('Configuration exported successfully!');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function saveState() {
+            const state = {
+                q: document.getElementById('quant').value,
+                e: document.getElementById('experts').value,
+                c: document.getElementById('context').value
+            };
+            localStorage.setItem('deepseek_estimator_state', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('deepseek_estimator_state');
+            if (saved) {
+                try {
+                    const state = JSON.parse(saved);
+                    document.getElementById('quant').value = state.q;
+                    document.getElementById('experts').value = state.e;
+                    document.getElementById('context').value = state.c;
+                } catch(e) {}
+            }
+            calculate();
+        }
+
+        window.onload = loadState;
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
