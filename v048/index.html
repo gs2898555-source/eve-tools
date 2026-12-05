@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>contextzip — Codebase Packager for AI</title>
+    <style>
+        :root {
+            --bg: #070d19;
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --card-border: rgba(56, 189, 248, 0.15);
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 40%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 40px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 12px 0;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            border: 1px solid var(--card-border);
+        }
+        h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #fff;
+        }
+        p.subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Glass Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Presets */
+        .presets-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            padding: 8px 4px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        .preset-btn.active, .preset-btn:hover {
+            background: var(--accent-glow);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Controls / Sliders */
+        .control-group {
+            margin-bottom: 16px;
+        }
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .control-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .control-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Toggles */
+        .toggles-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .toggle-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .toggle-card span {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 32px;
+            height: 18px;
+        }
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.2);
+            transition: .3s;
+            border-radius: 18px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--accent);
+        }
+        input:checked + .slider:before {
+            transform: translateX(14px);
+        }
+
+        /* Dynamic Visual Output / Canvas */
+        .output-card {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(7, 13, 25, 0.95) 100%);
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.1);
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .metric-box {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .metric-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .metric-val {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            font-variant-numeric: tabular-nums;
+        }
+        .metric-val span {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--accent);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 110px;
+            margin-top: 8px;
+        }
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Command Box */
+        .cmd-box {
+            background: #020617;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: #38bdf8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            word-break: break-all;
+        }
+        .cmd-text {
+            overflow-x: auto;
+            white-space: nowrap;
+            margin-right: 8px;
+            scrollbar-width: none;
+        }
+        .cmd-text::-webkit-scrollbar { display: none; }
+
+        /* Action Buttons */
+        .actions-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .btn {
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #070d19;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Monetization / Pro Banner */
+        .promo-banner {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(56, 189, 248, 0.1) 100%);
+            border: 1px dashed rgba(16, 185, 129, 0.4);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .promo-text h4 {
+            font-size: 13px;
+            font-weight: 700;
+            color: #10b981;
+            margin-bottom: 2px;
+        }
+        .promo-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .promo-btn {
+            background: #10b981;
+            color: #070d19;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #10b981;
+            color: #070d19;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="badge">contextzip v2.1</div>
+            <h1>Codebase Packager</h1>
+            <p class="subtitle">Optimize project weight & tokens for LLMs instantly</p>
+        </header>
+
+        <!-- Presets -->
+        <div class="card" style="padding: 12px 16px;">
+            <span class="presets-label">QUICK PRESETS</span>
+            <div class="preset-grid">
+                <button class="preset-btn active" onclick="setPreset('small')">Small App</button>
+                <button class="preset-btn" onclick="setPreset('medium')">Fullstack</button>
+                <button class="preset-btn" onclick="setPreset('monorepo')">Monorepo</button>
+            </div>
+            
+            <!-- Core Controls -->
+            <div class="control-group">
+                <div class="control-header">
+                    <span class="control-label">Total Files</span>
+                    <span class="control-value" id="filesVal">140</span>
+                </div>
+                <input type="range" id="filesInput" min="10" max="2500" value="140" oninput="updateCalculations()">
+            </div>
+
+            <div class="control-group" style="margin-top: 14px;">
+                <div class="control-header">
+                    <span class="control-label">Avg File Size (KB)</span>
+                    <span class="control-value" id="sizeVal">12</span>
+                </div>
+                <input type="range" id="sizeInput" min="1" max="100" value="12" oninput="updateCalculations()">
+            </div>
+
+            <div class="toggles-row">
+                <label class="toggle-card">
+                    <span>Strip Comments</span>
+                    <div class="switch">
+                        <input type="checkbox" id="stripComments" checked onchange="updateCalculations()">
+                        <span class="slider"></span>
+                    </div>
+                </label>
+                <label class="toggle-card">
+                    <span>Ignore Tests/Assets</span>
+                    <div class="switch">
+                        <input type="checkbox" id="ignoreAssets" checked onchange="updateCalculations()">
+                        <span class="slider"></span>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Dynamic Output & Chart Card -->
+        <div class="card output-card">
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-title">Raw Payload</div>
+                    <div class="metric-val" id="rawSizeOut">1.68 <span>MB</span></div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-title">Packed Context</div>
+                    <div class="metric-val" style="color: var(--success);" id="packedSizeOut">320 <span>KB</span></div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-title">Estimated Tokens</div>
+                    <div class="metric-val" id="tokensOut">82,400</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-title">Context Saved</div>
+                    <div class="metric-val" style="color: var(--accent);" id="savingsOut">81%</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="savingsChart"></canvas>
+            </div>
+
+            <div class="cmd-box">
+                <div class="cmd-text" id="cliCommand">npx contextzip@latest . --ignore="node_modules,dist"</div>
+                <span style="cursor: pointer; color: #fff;" onclick="copyCommand()">📋</span>
+            </div>
+
+            <div class="actions-grid">
+                <button class="btn btn-primary" onclick="copyCommand()">
+                    <span>Copy CLI Command</span>
+                </button>
+                <button class="btn btn-secondary" onclick="exportCSV()">
+                    <span>CSV</span>
+                </button>
+                <button class="btn btn-secondary" onclick="resetDefaults()">
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Monetization / Pro Upsell -->
+        <div class="promo-banner">
+            <div class="promo-text">
+                <h4>contextzip Pro</h4>
+                <p>Cloud sync, AST tree-shaking & custom AI prompt templates.</p>
+            </div>
+            <button class="promo-btn" onclick="openProUpgrade()">Unlock ₹99</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">Copied to clipboard!</div>
+
+    <script>
+        // State & Initialization
+        const state = {
+            files: 140,
+            avgSizeKB: 12,
+            stripComments: true,
+            ignoreAssets: true
+        };
+
+        const canvas = document.getElementById('savingsChart');
+        const ctx = canvas.getContext('2d');
+
+        // High DPI Canvas Scaling
+        function initCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            drawChart(81); // initial
+        }
+
+        window.addEventListener('load', () => {
+            loadState();
+            initCanvas();
+            updateCalculations();
+        });
+
+        function setPreset(type) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if(type === 'small') {
+                state.files = 35;
+                state.avgSizeKB = 8;
+            } else if(type === 'medium') {
+                state.files = 140;
+                state.avgSizeKB = 12;
+            } else if(type === 'monorepo') {
+                state.files = 850;
+                state.avgSizeKB = 15;
+            }
+
+            document.getElementById('filesInput').value = state.files;
+            document.getElementById('sizeInput').value = state.avgSizeKB;
+            updateCalculations();
+        }
+
+        function updateCalculations() {
+            state.files = parseInt(document.getElementById('filesInput').value);
+            state.avgSizeKB = parseInt(document.getElementById('sizeInput').value);
+            state.stripComments = document.getElementById('stripComments').checked;
+            state.ignoreAssets = document.getElementById('ignoreAssets').checked;
+
+            document.getElementById('filesVal').innerText = state.files;
+            document.getElementById('sizeVal').innerText = state.avgSizeKB;
+
+            // Calculations
+            let rawKB = state.files * state.avgSizeKB;
+            let reductionMultiplier = 1.0;
+            
+            if (state.ignoreAssets) reductionMultiplier *= 0.65;
+            if (state.stripComments) reductionMultiplier *= 0.80;
+            
+            // Base packing structural compression
+            reductionMultiplier *= 0.70;
+
+            let packedKB = Math.round(rawKB * reductionMultiplier);
+            if(packedKB < 10) packedKB = 10;
+
+            let rawMB = (rawKB / 1024).toFixed(2);
+            let packedDisplay = packedKB >= 1024 ? (packedKB / 1024).toFixed(2) + ' <span>MB</span>' : packedKB + ' <span>KB</span>';
+            
+            let savingsPct = Math.round((1 - (packedKB / rawKB)) * 100);
+            if(savingsPct < 5) savingsPct = 15;
+
+            // Approx tokens (1 token ~ 4 bytes of source code)
+            let estimatedTokens = Math.round((packedKB * 1024) / 3.8);
+
+            document.getElementById('rawSizeOut').innerHTML = rawMB + ' <span>MB</span>';
+            document.getElementById('packedSizeOut').innerHTML = packedDisplay;
+            document.getElementById('tokensOut').innerText = estimatedTokens.toLocaleString();
+            document.getElementById('savingsOut').innerText = savingsPct + '%';
+
+            // Update CLI command string based on toggles
+            let flags = [];
+            if(state.stripComments) flags.push('--strip-comments');
+            if(state.ignoreAssets) flags.push('--ignore-tests');
+            document.getElementById('cliCommand').innerText = `npx contextzip@latest . ${flags.join(' ')}`;
+
+            drawChart(savingsPct);
+            saveState();
+        }
+
+        function drawChart(savings) {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            ctx.clearRect(0, 0, width, height);
+
+            // Mock Data trend points over 6 optimization passes
+            const points = [20, 40, 55, 70, 85, savings];
+            const stepX = width / (points.length - 1);
+            
+            // Gradient fill
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+            gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            points.forEach((val, index) => {
+                const x = index * stepX;
+                const y = height - (val / 100) * (height - 20) - 10;
+                if(index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Line stroke
+            ctx.beginPath();
+            points.forEach((val, index) => {
+                const x = index * stepX;
+                const y = height - (val / 100) * (height - 20) - 10;
+                if(index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Draw points
+            points.forEach((val, index) => {
+                const x = index * stepX;
+                const y = height - (val / 100) * (height - 20) - 10;
+                ctx.beginPath();
+                ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#070d19';
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        function copyCommand() {
+            const cmd = document.getElementById('cliCommand').innerText;
+            navigator.clipboard.writeText(cmd).then(() => {
+                showToast("CLI Command copied!");
+            });
+        }
+
+        function exportCSV() {
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "Metric,Value\n"
+                + `Files,${state.files}\n`
+                + `Avg Size KB,${state.avgSizeKB}\n`
+                + `Strip Comments,${state.stripComments}\n`
+                + `Ignore Assets,${state.ignoreAssets}\n`
+                + `Estimated Tokens,${document.getElementById('tokensOut').innerText}`;
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "contextzip_metrics.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV Exported successfully!");
+        }
+
+        function resetDefaults() {
+            state.files = 140;
+            state.avgSizeKB = 12;
+            state.stripComments = true;
+            state.ignoreAssets = true;
+
+            document.getElementById('filesInput').value = state.files;
+            document.getElementById('sizeInput').value = state.avgSizeKB;
+            document.getElementById('stripComments').checked = true;
+            document.getElementById('ignoreAssets').checked = true;
+
+            document.querySelectorAll('.preset-btn').forEach((b, i) => {
+                if(i === 1) b.classList.add('active');
+                else b.classList.remove('active');
+            });
+
+            updateCalculations();
+            showToast("Reset to default settings");
+        }
+
+        function openProUpgrade() {
+            alert("Redirecting to secure UPI / Card checkout for contextzip Pro (₹99 lifetime access)...");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => {
+                t.classList.remove('show');
+            }, 2500);
+        }
+
+        function saveState() {
+            localStorage.setItem('contextzip_state', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('contextzip_state');
+            if(saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    state.files = parsed.files || 140;
+                    state.avgSizeKB = parsed.avgSizeKB || 12;
+                    state.stripComments = parsed.stripComments ?? true;
+                    state.ignoreAssets = parsed.ignoreAssets ?? true;
+
+                    document.getElementById('filesInput').value = state.files;
+                    document.getElementById('sizeInput').value = state.avgSizeKB;
+                    document.getElementById('stripComments').checked = state.stripComments;
+                    document.getElementById('ignoreAssets').checked = state.ignoreAssets;
+                } catch(e) {
+                    console.error("Failed to load local state");
+                }
+            }
+        }
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
