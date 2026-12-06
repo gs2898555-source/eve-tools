@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>bb-cast: Local-network APK Installer & Remote Workspace</title>
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --accent-green: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --radius: 16px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 40px;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            background: rgba(52, 211, 153, 0.1);
+            color: var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+        }
+
+        .ip-badge {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.03);
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ip-badge code {
+            color: var(--accent);
+            font-family: monospace;
+        }
+
+        /* Nav Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: var(--bg-card);
+            padding: 6px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: var(--bg-main);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        /* Panels */
+        .panel {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel.active {
+            display: flex;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Interactive Controls for APK / Calculator & Sliders */
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-label span {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 4px;
+            font-size: 0.75rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover, .preset-btn.active {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+
+        /* Dynamic Canvas/Chart Container */
+        .chart-box {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 120px;
+            background: transparent;
+        }
+
+        /* Drop Zone / APK Upload */
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-sm);
+            padding: 24px 16px;
+            text-align: center;
+            background: rgba(255,255,255,0.01);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .dropzone:hover {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .dropzone p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .dropzone b {
+            color: var(--accent);
+        }
+
+        /* Remote Typing Box */
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            resize: none;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Buttons & Utilities */
+        .btn {
+            background: var(--accent);
+            color: var(--bg-main);
+            border: none;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px var(--accent-glow);
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-muted);
+            background: rgba(255,255,255,0.02);
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        /* Device Discovery Feed */
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .device-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .device-info b {
+            display: block;
+            font-size: 0.9rem;
+        }
+
+        .device-info span {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        .connect-small-btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .connect-small-btn.connected {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: var(--bg-main);
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid var(--accent);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="header-top">
+                <div class="logo">
+                    ⚡ bb-<span>cast</span>
+                </div>
+                <div class="connection-status">
+                    <div class="pulse-dot"></div>
+                    ADB Bridge Active
+                </div>
+            </div>
+            <div class="ip-badge">
+                <span>Local Server IP:</span>
+                <code id="serverIp">192.168.1.148:8080</code>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('apk')">APK Installer</button>
+            <button class="tab-btn" onclick="switchTab('remote')">Remote Type</button>
+            <button class="tab-btn" onclick="switchTab('stream')">Stream & Calc</button>
+        </nav>
+
+        <!-- TAB 1: APK & Stream Calculator/Metrics -->
+        <div id="panel-apk" class="panel active">
+            <!-- Above the fold interactive calculation metrics -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Network Stream & Buffer</span>
+                    <span id="bandwidthVal" style="color: var(--accent); font-size:0.85rem;">45 MB/s</span>
+                </div>
+                
+                <div class="control-group">
+                    <div class="control-label">APK Compression Level <span id="compVal">6</span></div>
+                    <input type="range" id="compSlider" min="0" max="9" value="6" oninput="updateMetrics()">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">Transfer Packet Burst <span id="burstVal">128 KB</span></div>
+                    <input type="range" id="burstSlider" min="32" max="512" step="32" value="128" oninput="updateMetrics()">
+                </div>
+
+                <div class="presets">
+                    <button class="preset-btn active" onclick="setPreset(1)">Fast</button>
+                    <button class="preset-btn" onclick="setPreset(2)">Balanced</button>
+                    <button class="preset-btn" onclick="setPreset(3)">Max Safe</button>
+                    <button class="preset-btn" onclick="setPreset(4)">Turbo</button>
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="metricCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- APK Dropzone -->
+            <div class="card">
+                <div class="card-title">Local APK Staging</div>
+                <div class="dropzone" onclick="triggerFileInput()">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <p>Tap to select APK or <b>Drop package here</b></p>
+                </div>
+                <input type="file" id="apkFileInput" accept=".apk" style="display: none;" onchange="handleFileSelect(event)">
+                
+                <div class="action-grid">
+                    <button class="btn btn-secondary" onclick="resetDefaults()">Reset Defaults</button>
+                    <button class="btn" onclick="pushApkToDevice()">Push to Target</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Remote Typing & Clipboard Sync -->
+        <div id="panel-remote" class="panel">
+            <div class="card">
+                <div class="card-title">
+                    <span>Remote Keyinjector</span>
+                    <span style="font-size:0.75rem; color: var(--text-muted);">Real-time HID emulation</span>
+                </div>
+                <textarea id="remoteText" placeholder="Type text here to stream keystrokes instantly to Android TV / FireStick / Phone..." oninput="syncTyping()"></textarea>
+                
+                <div class="action-grid">
+                    <button class="btn btn-secondary" onclick="clearRemoteText()">Clear</button>
+                    <button class="btn" onclick="copyRemoteCommand()">Copy ADB Shell</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Discovered Local Targets</div>
+                <div class="device-list" id="deviceList">
+                    <!-- Dynamic devices populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Web Re & Metrics Export -->
+        <div id="panel-stream" class="panel">
+            <div class="card">
+                <div class="card-title">
+                    <span>Performance Analytics</span>
+                    <span style="font-size:0.75rem; color: var(--accent);">Live Telemetry</span>
+                </div>
+                
+                <div style="display:flex; flex-direction:column; gap:10px; font-size:0.85rem;">
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                        <span style="color:var(--text-muted);">Protocol Latency</span>
+                        <span id="statLatency" style="font-weight:600;">12.4 ms</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:6px;">
+                        <span style="color:var(--text-muted);">Active Sessions</span>
+                        <span id="statSessions" style="font-weight:600;">3 Devices</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding-bottom:4px;">
+                        <span style="color:var(--text-muted);">Buffer Efficiency</span>
+                        <span id="statBuffer" style="font-weight:600; color:var(--accent-green);">99.4%</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <button class="btn btn-secondary" onclick="exportData('csv')">Export CSV</button>
+                    <button class="btn" onclick="exportData('json')">Export JSON</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Quick Automation Commands</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button class="btn btn-secondary" style="justify-content: flex-between; font-size:0.8rem;" onclick="copyCommand('adb shell input keyevent 66')">
+                        <span>Send Enter Key</span> <code>KEY_ENTER</code>
+                    </button>
+                    <button class="btn btn-secondary" style="justify-content: flex-between; font-size:0.8rem;" onclick="copyCommand('adb shell input keyevent 4')">
+                        <span>Send Back Button</span> <code>KEY_BACK</code>
+                    </button>
+                    <button class="btn btn-secondary" style="justify-content: flex-between; font-size:0.8rem;" onclick="copyCommand('adb shell wm size reset')">
+                        <span>Reset Window Density</span> <code>WM_RESET</code>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">Action completed successfully</div>
+
+    <script>
+        // State Management & LocalStorage
+        const defaultState = {
+            compLevel: 6,
+            packetBurst: 128,
+            activePreset: 1,
+            remoteTextContent: ''
+        };
+
+        let appState = JSON.parse(localStorage.getItem('bb_cast_state')) || defaultState;
+
+        // Init UI elements from state
+        document.getElementById('compSlider').value = appState.compLevel;
+        document.getElementById('burstSlider').value = appState.packetBurst;
+        document.getElementById('remoteText').value = appState.remoteTextContent;
+
+        // Switch Tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+
+            event.currentTarget.classList.add('active');
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+
+            if(tabId === 'apk' || tabId === 'stream') {
+                drawCanvasChart();
+            }
+        }
+
+        // Live Calculations & Sliders
+        function updateMetrics() {
+            const comp = document.getElementById('compSlider').value;
+            const burst = document.getElementById('burstSlider').value;
+
+            document.getElementById('compVal').innerText = comp;
+            document.getElementById('burstVal').innerText = burst + ' KB';
+            
+            // Dynamic bandwith calc simulation
+            const bandwidth = (burst * 0.35 + (10 - comp) * 4.2).toFixed(1);
+            document.getElementById('bandwidthVal').innerText = bandwidth + ' MB/s';
+            document.getElementById('statLatency').innerText = (15 - (comp * 0.4)).toFixed(1) + ' ms';
+
+            appState.compLevel = comp;
+            appState.packetBurst = burst;
+            saveState();
+            drawCanvasChart();
+        }
+
+        function setPreset(id) {
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            const compSlider = document.getElementById('compSlider');
+            const burstSlider = document.getElementById('burstSlider');
+
+            if(id === 1) { compSlider.value = 2; burstSlider.value = 64; }
+            if(id === 2) { compSlider.value = 6; burstSlider.value = 128; }
+            if(id === 3) { compSlider.value = 8; burstSlider.value = 256; }
+            if(id === 4) { compSlider.value = 9; burstSlider.value = 512; }
+
+            appState.activePreset = id;
+            updateMetrics();
+            showToast(`Applied preset profile #${id}`);
+        }
+
+        // Dynamic Canvas Graph Render
+        const canvas = document.getElementById('metricCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawCanvasChart() {
+            // Set actual canvas size proportional to display resolution
+            canvas.width = canvas.parentElement.clientWidth - 20;
+            canvas.height = 110;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const comp = parseInt(document.getElementById('compSlider').value);
+            const points = 12;
+            const stepX = canvas.width / (points - 1);
+            
+            // Generate waveform points based on settings
+            let dataPoints = [];
+            for(let i = 0; i < points; i++) {
+                let baseVal = 40 + Math.sin(i * 0.6 + comp) * 25 + (comp * 3);
+                dataPoints.push(canvas.height - baseVal);
+            }
+
+            // Draw gradient area under curve
+            let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+            gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            for(let i = 0; i < dataPoints.length; i++) {
+                ctx.lineTo(i * stepX, dataPoints[i]);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw smooth line
+            ctx.beginPath();
+            for(let i = 0; i < dataPoints.length; i++) {
+                if(i === 0) ctx.moveTo(i * stepX, dataPoints[i]);
+                else ctx.lineTo(i * stepX, dataPoints[i]);
+            }
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Draw points
+            for(let i = 0; i < dataPoints.length; i++) {
+                ctx.beginPath();
+                ctx.arc(i * stepX, dataPoints[i], 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#070d19';
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        }
+
+        // Simulated Local Network Devices
+        const mockDevices = [
+            { name: 'FireStick 4K Max', ip: '192.168.1.102', connected: true },
+            { name: 'Android TV Living Room', ip: '192.168.1.115', connected: false },
+            { name: 'Shield TV Pro', ip: '192.168.1.188', connected: false }
+        ];
+
+        function renderDevices() {
+            const listContainer = document.getElementById('deviceList');
+            listContainer.innerHTML = '';
+            mockDevices.forEach((dev, idx) => {
+                listContainer.innerHTML += `
+                    <div class="device-item">
+                        <div class="device-info">
+                            <b>${dev.name}</b>
+                            <span>${dev.ip}</span>
+                        </div>
+                        <button class="connect-small-btn ${dev.connected ? 'connected' : ''}" onclick="toggleDevice(${idx})">
+                            ${dev.connected ? 'Connected' : 'Connect'}
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleDevice(idx) {
+            mockDevices[idx].connected = !mockDevices[idx].connected;
+            renderDevices();
+            showToast(`Target updated: ${mockDevices[idx].name}`);
+        }
+
+        // Actions & Utilities
+        function triggerFileInput() {
+            document.getElementById('apkFileInput').click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if(file) {
+                showToast(`Staged APK: ${file.name} (${(file.size/1024/1024).toFixed(1)} MB)`);
+            }
+        }
+
+        function pushApkToDevice() {
+            showToast('Initiating zero-conf ADB stream installation...');
+            setTimeout(() => {
+                showToast('APK successfully installed on target device!');
+            }, 1800);
+        }
+
+        function syncTyping() {
+            const text = document.getElementById('remoteText').value;
+            appState.remoteTextContent = text;
+            saveState();
+        }
+
+        function clearRemoteText() {
+            document.getElementById('remoteText').value = '';
+            syncTyping();
+            showToast('Remote input cleared');
+        }
+
+        function copyRemoteCommand() {
+            const text = document.getElementById('remoteText').value;
+            const cmd = `adb shell input text "${text.replace(/"/g, '\\"')}"`;
+            navigator.clipboard.writeText(cmd);
+            showToast('Copied ADB Shell Command to Clipboard');
+        }
+
+        function copyCommand(cmd) {
+            navigator.clipboard.writeText(cmd);
+            showToast(`Copied: ${cmd}`);
+        }
+
+        function resetDefaults() {
+            appState = { ...defaultState };
+            document.getElementById('compSlider').value = appState.compLevel;
+            document.getElementById('burstSlider').value = appState.packetBurst;
+            document.getElementById('remoteText').value = '';
+            saveState();
+            updateMetrics();
+            showToast('Settings restored to defaults');
+        }
+
+        function saveState() {
+            localStorage.setItem('bb_cast_state', JSON.stringify(appState));
+        }
+
+        function exportData(type) {
+            const data = {
+                timestamp: new Date().toISOString(),
+                state: appState,
+                devices: mockDevices
+            };
+
+            let content, filename, mime;
+            if(type === 'json') {
+                content = JSON.stringify(data, null, 2);
+                filename = 'bb-cast-metrics.json';
+                mime = 'application/json';
+            } else {
+                content = 'Timestamp,CompressionLevel,PacketBurst,ActivePreset\n' + 
+                          `${data.timestamp},${appState.compLevel},${appState.packetBurst},${appState.activePreset}`;
+                filename = 'bb-cast-metrics.csv';
+                mime = 'text/csv';
+            }
+
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Exported report as ${type.toUpperCase()}`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // Initialize App on load
+        window.addEventListener('load', () => {
+            updateMetrics();
+            renderDevices();
+            // Generate simulated local IP
+            const randomIP = `192.168.1.${Math.floor(Math.random() * 150) + 10}:8080`;
+            document.getElementById('serverIp').innerText = randomIP;
+        });
+
+        // Resize handler for chart responsiveness
+        window.addEventListener('resize', () => {
+            drawCanvasChart();
+        });
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
