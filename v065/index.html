@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Depot Material List B Calculator</title>
+<style>
+:root{
+    --bg:#070d19;
+    --card:#0f172a;
+    --accent:#38bdf8;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:system-ui,Arial,sans-serif;
+    line-height:1.5;
+    padding:1rem;
+}
+h1,h2{
+    color:var(--accent);
+    margin-bottom:0.5rem;
+}
+.container{
+    max-width:800px;
+    margin:auto;
+}
+.card{
+    background:rgba(15,23,42,0.8);
+    border-radius:8px;
+    padding:1rem;
+    margin-bottom:1rem;
+    backdrop-filter:blur(4px);
+}
+input[type=range]{
+    width:100%;
+}
+.flex{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.5rem;
+    align-items:center;
+}
+.flex > *{flex:1 1 150px;}
+button{
+    background:var(--accent);
+    border:none;
+    color:#000;
+    padding:0.5rem 1rem;
+    border-radius:4px;
+    cursor:pointer;
+    font-weight:bold;
+}
+button:hover{background:#1ec8ff;}
+.output{
+    font-size:1.5rem;
+    font-weight:bold;
+    color:#fff;
+    text-align:center;
+    margin:1rem 0;
+}
+canvas{
+    width:100%;
+    height:200px;
+    background:#111827;
+    border-radius:4px;
+}
+@media (max-width:480px){
+    .flex{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Home Depot Material List B Calculator</h1>
+    <div class="card">
+        <h2>Project Presets</h2>
+        <div class="flex">
+            <button data-preset="kitchen">Kitchen Remodel</button>
+            <button data-preset="bathroom">Bathroom Remodel</button>
+            <button data-preset="deck">Deck Build</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Parameters</h2>
+        <div class="flex">
+            <label>
+                Items Quantity: <span id="qtyVal"></span><br>
+                <input type="range" id="qty" min="1" max="200" step="1">
+            </label>
+            <label>
+                Avg. Price per Item ($): <span id="priceVal"></span><br>
+                <input type="range" id="price" min="10" max="500" step="5">
+            </label>
+            <label>
+                Discount (%): <span id="discVal"></span><br>
+                <input type="range" id="discount" min="0" max="50" step="1">
+            </label>
+            <label>
+                Tax (%): <span id="taxVal"></span><br>
+                <input type="range" id="tax" min="0" max="15" step="0.5">
+            </label>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Result</h2>
+        <div class="output" id="total">Total: $0.00</div>
+        <div class="flex">
+            <button id="copyBtn">Copy Total</button>
+            <button id="resetBtn">Reset Defaults</button>
+            <button id="exportBtn">Export CSV</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Cost Breakdown</h2>
+        <canvas id="chart"></canvas>
+    </div>
+</div>
+
+<script>
+(() => {
+    const defaults = {
+        qty: 20,
+        price: 75,
+        discount: 10,
+        tax: 8.5
+    };
+    const storageKey = 'materialCalcState';
+    const state = loadState();
+
+    const elems = {
+        qty: document.getElementById('qty'),
+        price: document.getElementById('price'),
+        discount: document.getElementById('discount'),
+        tax: document.getElementById('tax'),
+        qtyVal: document.getElementById('qtyVal'),
+        priceVal: document.getElementById('priceVal'),
+        discVal: document.getElementById('discVal'),
+        taxVal: document.getElementById('taxVal'),
+        total: document.getElementById('total'),
+        copyBtn: document.getElementById('copyBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        chart: document.getElementById('chart'),
+        presetBtns: document.querySelectorAll('[data-preset]')
+    };
+
+    function loadState() {
+        try {
+            const saved = localStorage.getItem(storageKey);
+            return saved ? JSON.parse(saved) : {...defaults};
+        } catch (e) {
+            return {...defaults};
+        }
+    }
+
+    function saveState() {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function setInputs() {
+        elems.qty.value = state.qty;
+        elems.price.value = state.price;
+        elems.discount.value = state.discount;
+        elems.tax.value = state.tax;
+        updateLabels();
+    }
+
+    function updateLabels() {
+        elems.qtyVal.textContent = state.qty;
+        elems.priceVal.textContent = state.price.toFixed(2);
+        elems.discVal.textContent = state.discount.toFixed(1);
+        elems.taxVal.textContent = state.tax.toFixed(1);
+    }
+
+    function calculate() {
+        const materialCost = state.qty * state.price;
+        const discountAmt = materialCost * (state.discount / 100);
+        const taxedAmt = (materialCost - discountAmt) * (state.tax / 100);
+        const total = materialCost - discountAmt + taxedAmt;
+        return {materialCost, discountAmt, taxedAmt, total};
+    }
+
+    function updateResult() {
+        const {total} = calculate();
+        elems.total.textContent = `Total: $${total.toFixed(2)}`;
+    }
+
+    function drawChart() {
+        const {materialCost, discountAmt, taxedAmt, total} = calculate();
+        const ctx = elems.chart.getContext('2d');
+        const w = elems.chart.width = elems.chart.offsetWidth;
+        const h = elems.chart.height = elems.chart.offsetHeight;
+        ctx.clearRect(0,0,w,h);
+        const maxVal = Math.max(materialCost, discountAmt, taxedAmt, total);
+        const barWidth = w / 6;
+        const colors = ['#38bdf8','#ff6b6b','#4ade80','#fbbf24'];
+        const data = [
+            {label:'Material', value:materialCost},
+            {label:'Discount', value:discountAmt},
+            {label:'Tax', value:taxedAmt},
+            {label:'Total', value:total}
+        ];
+        data.forEach((d,i)=>{
+            const barHeight = (d.value / maxVal) * (h*0.7);
+            const x = (i+1)*barWidth;
+            const y = h - barHeight - 20;
+            ctx.fillStyle = colors[i];
+            ctx.fillRect(x, y, barWidth*0.8, barHeight);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '12px sans-serif';
+            ctx.textAlign='center';
+            ctx.fillText(d.label, x+barWidth*0.4, h-5);
+            ctx.fillText(`$${d.value.toFixed(0)}`, x+barWidth*0.4, y-5);
+        });
+    }
+
+    function refresh() {
+        updateLabels();
+        updateResult();
+        drawChart();
+        saveState();
+    }
+
+    // Event listeners
+    elems.qty.addEventListener('input', e=>{state.qty=+e.target.value;refresh();});
+    elems.price.addEventListener('input', e=>{state.price=+e.target.value;refresh();});
+    elems.discount.addEventListener('input', e=>{state.discount=+e.target.value;refresh();});
+    elems.tax.addEventListener('input', e=>{state.tax=+e.target.value;refresh();});
+
+    elems.copyBtn.addEventListener('click',()=>{
+        const {total}=calculate();
+        navigator.clipboard.writeText(`$${total.toFixed(2)}`).catch(()=>{});
+    });
+
+    elems.resetBtn.addEventListener('click',()=>{
+        Object.assign(state, defaults);
+        setInputs();
+        refresh();
+    });
+
+    elems.exportBtn.addEventListener('click',()=>{
+        const {materialCost, discountAmt, taxedAmt, total}=calculate();
+        const rows = [
+            ['Parameter','Value'],
+            ['Items Quantity',state.qty],
+            ['Avg. Price per Item ($)',state.price.toFixed(2)],
+            ['Discount (%)',state.discount.toFixed(1)],
+            ['Tax (%)',state.tax.toFixed(1)],
+            ['Material Cost',`$${materialCost.toFixed(2)}`],
+            ['Discount Amount',`$${discountAmt.toFixed(2)}`],
+            ['Tax Amount',`$${taxedAmt.toFixed(2)}`],
+            ['Total',`$${total.toFixed(2)}`]
+        ];
+        const csvContent = rows.map(r=>r.join(',')).join('\n');
+        const blob = new Blob([csvContent],{type:'text/csv'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'material-list-b.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    elems.presetBtns.forEach(btn=>{
+        btn.addEventListener('click',()=> {
+            const preset = btn.dataset.preset;
+            if(preset==='kitchen'){
+                state.qty=30; state.price=120; state.discount=12; state.tax=9;
+            }else if(preset==='bathroom'){
+                state.qty=20; state.price=95; state.discount=8; state.tax=8;
+            }else if(preset==='deck'){
+                state.qty=40; state.price=70; state.discount=5; state.tax=7;
+            }
+            setInputs();
+            refresh();
+        });
+    });
+
+    // Init
+    setInputs();
+    refresh();
+})();
+</script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
