@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Texas A&M Free Bill Tracker Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+    --bg:#070d19;
+    --card:#0f172a;
+    --accent:#38bdf8;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+    font-family:system-ui,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+    padding:1rem;
+}
+.container{
+    max-width:600px;
+    margin:auto;
+}
+h1{
+    font-size:1.8rem;
+    text-align:center;
+    margin-bottom:1rem;
+    color:var(--accent);
+}
+h2{
+    font-size:1.4rem;
+    margin-top:1.5rem;
+    color:var(--accent);
+}
+.controls, .output{
+    background:rgba(15,23,42,0.6);
+    backdrop-filter:blur(8px);
+    border-radius:0.75rem;
+    padding:1rem;
+    margin-bottom:1rem;
+    border: 1px solid rgba(56, 189, 248, 0.1);
+}
+label{
+    display:flex;
+    flex-direction:column;
+    font-size:0.9rem;
+    margin-bottom:0.75rem;
+    color:var(--muted);
+}
+input[type=range]{
+    width:100%;
+    margin-top:0.3rem;
+    accent-color: var(--accent);
+}
+input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    height:1rem;
+    width:1rem;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+}
+.presets{
+    display:flex;
+    gap:0.5rem;
+    flex-wrap:wrap;
+    margin-top:0.5rem;
+}
+.presets button{
+    flex:1;
+    min-width:80px;
+    padding:0.4rem;
+    background:var(--accent);
+    border:none;
+    border-radius:0.4rem;
+    color:#000;
+    font-weight:600;
+    cursor:pointer;
+}
+.presets button:hover{
+    opacity:0.9;
+}
+button{
+    background:var(--accent);
+    border:none;
+    border-radius:0.4rem;
+    padding:0.5rem 0.8rem;
+    margin:0.3rem 0.2rem 0;
+    cursor:pointer;
+    font-weight:600;
+    color:#000;
+}
+button:hover{opacity:0.9;}
+#totalCost{font-weight:600;color:var(--accent);}
+canvas{
+    width:100%;
+    margin-top:1rem;
+    border-radius:0.5rem;
+    background:#0a0f1a;
+    display: block;
+}
+.toast {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: #4ade80;
+    min-height: 1.2rem;
+}
+@media (max-width:400px){
+    h1{font-size:1.5rem;}
+    h2{font-size:1.2rem;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Texas A&M Free Bill Tracker Tool</h1>
+
+    <div class="controls">
+        <label>
+            Number of Bills:
+            <input type="range" id="billCount" min="1" max="200" value="20">
+            <span id="billCountVal">20</span>
+        </label>
+        <label>
+            Average Cost per Bill ($):
+            <input type="range" id="billCost" min="10" max="5000" step="10" value="250">
+            <span id="billCostVal">250</span>
+        </label>
+        <label>
+            Tracking Period (Months):
+            <input type="range" id="months" min="1" max="24" value="12">
+            <span id="monthsVal">12</span>
+        </label>
+        <div class="presets">
+            <button data-preset="small">Small Business</button>
+            <button data-preset="office">Legislative Office</button>
+            <button data-preset="large">Large Agency</button>
+        </div>
+    </div>
+
+    <div class="output">
+        <h2>Results</h2>
+        <p>Total Projected Cost: $<span id="totalCost">0</span></p>
+        <div id="toast" class="toast"></div>
+        <button id="copyBtn">Copy Total</button>
+        <button id="resetBtn">Reset Defaults</button>
+        <button id="saveBtn">Save Settings</button>
+        <button id="exportCsvBtn">Export CSV</button>
+        <button id="printBtn">Print / PDF</button>
+        <canvas id="chart" width="400" height="200"></canvas>
+    </div>
+</div>
+
+<script>
+(() => {
+    const billCount = document.getElementById('billCount');
+    const billCost = document.getElementById('billCost');
+    const months = document.getElementById('months');
+    const billCountVal = document.getElementById('billCountVal');
+    const billCostVal = document.getElementById('billCostVal');
+    const monthsVal = document.getElementById('monthsVal');
+    const totalCostEl = document.getElementById('totalCost');
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    const copyBtn = document.getElementById('copyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const printBtn = document.getElementById('printBtn');
+    const presetButtons = document.querySelectorAll('.presets button');
+    const toast = document.getElementById('toast');
+
+    const defaults = { billCount: 20, billCost: 250, months: 12 };
+
+    const showToast = (msg) => {
+        toast.textContent = msg;
+        setTimeout(() => {
+            if (toast.textContent === msg) toast.textContent = '';
+        }, 2500);
+    };
+
+    // Load saved state or defaults
+    const saved = JSON.parse(localStorage.getItem('billTrackerState'));
+    if (saved) {
+        billCount.value = saved.billCount;
+        billCost.value = saved.billCost;
+        months.value = saved.months;
+    } else {
+        billCount.value = defaults.billCount;
+        billCost.value = defaults.billCost;
+        months.value = defaults.months;
+    }
+
+    const drawChart = (period, total) => {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Axes
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(40, 10);
+        ctx.lineTo(40, h - 30);
+        ctx.lineTo(w - 10, h - 30);
+        ctx.stroke();
+
+        const monthlyCost = total / period;
+
+        // Data line & area fill
+        ctx.beginPath();
+        for (let i = 0; i <= period; i++) {
+            const x = 40 + ((w - 50) * i / Math.max(period, 1));
+            const currentTotal = monthlyCost * i;
+            const y = h - 30 - ((h - 40) * (currentTotal / Math.max(total, 1)));
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Labels
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillText('0', 25, h - 26);
+        ctx.fillText(`Mo ${period}`, w - 45, h - 12);
+        ctx.fillText('$' + Math.round(total).toLocaleString(), 45, 20);
+    };
+
+    const updateDisplay = () => {
+        billCountVal.textContent = billCount.value;
+        billCostVal.textContent = billCost.value;
+        monthsVal.textContent = months.value;
+        
+        const count = parseFloat(billCount.value);
+        const cost = parseFloat(billCost.value);
+        const period = parseInt(months.value);
+        
+        const total = count * cost * period;
+        totalCostEl.textContent = Number(total).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        drawChart(period, total);
+    };
+
+    // Event Listeners
+    [billCount, billCost, months].forEach(el => {
+        el.addEventListener('input', updateDisplay);
+    });
+
+    presetButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const preset = btn.getAttribute('data-preset');
+            if (preset === 'small') {
+                billCount.value = 10;
+                billCost.value = 150;
+                months.value = 6;
+            } else if (preset === 'office') {
+                billCount.value = 45;
+                billCost.value = 350;
+                months.value = 12;
+            } else if (preset === 'large') {
+                billCount.value = 150;
+                billCost.value = 1200;
+                months.value = 24;
+            }
+            updateDisplay();
+            showToast('Preset applied successfully!');
+        });
+    });
+
+    copyBtn.addEventListener('click', () => {
+        const text = totalCostEl.textContent;
+        navigator.clipboard.writeText('$' + text).then(() => {
+            showToast('Total copied to clipboard!');
+        });
+    });
+
+    resetBtn.addEventListener('click', () => {
+        billCount.value = defaults.billCount;
+        billCost.value = defaults.billCost;
+        months.value = defaults.months;
+        localStorage.removeItem('billTrackerState');
+        updateDisplay();
+        showToast('Reset to defaults.');
+    });
+
+    saveBtn.addEventListener('click', () => {
+        const state = {
+            billCount: billCount.value,
+            billCost: billCost.value,
+            months: months.value
+        };
+        localStorage.setItem('billTrackerState', JSON.stringify(state));
+        showToast('Settings saved to browser storage!');
+    });
+
+    exportCsvBtn.addEventListener('click', () => {
+        const count = billCount.value;
+        const cost = billCost.value;
+        const period = months.value;
+        const total = count * cost * period;
+
+        const csvContent = "data:text/csv;charset=utf-8," 
+            + "Parameter,Value\n"
+            + `Number of Bills,${count}\n`
+            + `Average Cost per Bill,${cost}\n`
+            + `Tracking Period (Months),${period}\n`
+            + `Total Projected Cost,${total}\n`;
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "bill_tracker_report.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('CSV report exported!');
+    });
+
+    printBtn.addEventListener('click', () => {
+        window.print();
+    });
+
+    // Initial render
+    updateDisplay();
+})();
+</script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
