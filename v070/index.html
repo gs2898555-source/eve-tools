@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Farm Boost Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#070d19;
+  --card:#0f172a;
+  --accent:#38bdf8;
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);}
+.container{max-width:420px;margin:auto;padding:1rem;}
+h1{font-size:1.4rem;margin-bottom:.5rem;color:var(--accent);text-align:center;}
+.card{background:var(--card);border-radius:8px;padding:1rem;margin-bottom:1rem;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+label{display:block;font-size:.9rem;margin-bottom:.3rem;color:var(--muted);}
+input[type=range]{width:100%;}
+input[type=number],select{width:100%;padding:.4rem;border:none;border-radius:4px;background:#1e293b;color:var(--text);}
+button{background:var(--accent);color:#000;border:none;border-radius:4px;padding:.5rem 1rem;margin:0.2rem 0;cursor:pointer;font-weight:600;}
+button:hover{opacity:.9;}
+.flex{display:flex;gap:.5rem;flex-wrap:wrap;}
+.flex button{flex:1;}
+#chart{width:100%;height:180px;background:#1e293b;border-radius:6px;margin-top:.5rem;}
+footer{font-size:.8rem;text-align:center;color:var(--muted);margin-top:1rem;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>AI Farm Boost Calculator</h1>
+<div class="card">
+  <label for="size">Farm size (acres)</label>
+  <input type="range" id="size" min="1" max="500" step="1" value="50">
+  <output id="sizeOut">50</output>
+</div>
+<div class="card">
+  <label for="adoption">AI adoption level (%)</label>
+  <input type="range" id="adoption" min="0" max="100" step="5" value="30">
+  <output id="adoptionOut">30%</output>
+</div>
+<div class="card">
+  <label for="crop">Crop type</label>
+  <select id="crop">
+    <option value="wheat">Wheat</option>
+    <option value="corn">Corn</option>
+    <option value="soy">Soybeans</option>
+  </select>
+</div>
+<div class="card">
+  <h2>Results</h2>
+  <p>Base yield (bushels/acre): <span id="baseYield">-</span></p>
+  <p>Estimated increase: <span id="increase">-</span> bushels</p>
+  <p>Additional profit: $<span id="profit">-</span></p>
+  <svg id="chart"></svg>
+  <div class="flex">
+    <button id="copyBtn">Copy Result</button>
+    <button id="resetBtn">Reset</button>
+    <button id="saveBtn">Save State</button>
+    <button id="exportBtn">Export CSV</button>
+  </div>
+</div>
+<footer>© 2026 AI Farm Boost</footer>
+</div>
+<script>
+(() => {
+  const size = document.getElementById('size');
+  const adoption = document.getElementById('adoption');
+  const crop = document.getElementById('crop');
+  const sizeOut = document.getElementById('sizeOut');
+  const adoptionOut = document.getElementById('adoptionOut');
+  const baseYieldEl = document.getElementById('baseYield');
+  const increaseEl = document.getElementById('increase');
+  const profitEl = document.getElementById('profit');
+  const chart = document.getElementById('chart');
+  const copyBtn = document.getElementById('copyBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const exportBtn = document.getElementById('exportBtn');
+
+  const cropData = {
+    wheat:{base:50, price:6},
+    corn:{base:170, price:5.5},
+    soy:{base:45, price:13}
+  };
+
+  function formatNumber(n){return Number(n).toLocaleString();}
+  function calculate(){
+    const acres = +size.value;
+    const perc = +adoption.value/100;
+    const sel = crop.value;
+    const data = cropData[sel];
+    const baseYield = data.base * acres;
+    const boost = baseYield * perc * 0.25; // AI adds up to 25% boost proportional to adoption
+    const profit = boost * data.price;
+    baseYieldEl.textContent = formatNumber(baseYield);
+    increaseEl.textContent = formatNumber(boost.toFixed(2));
+    profitEl.textContent = formatNumber(profit.toFixed(2));
+    drawChart(acres, boost);
+  }
+
+  function drawChart(acres, boost){
+    const width = chart.clientWidth;
+    const height = chart.clientHeight;
+    const maxBoost = acres * 0.25 * 100; // rough max for scaling
+    const barHeight = (boost / maxBoost) * (height-20);
+    const svg = `<rect x="10" y="${height-barHeight-10}" width="${width-20}" height="${barHeight}" fill="${getComputedStyle(document.documentElement).getPropertyValue('--accent')}"/>
+                 <text x="${width/2}" y="${height-5}" fill="${getComputedStyle(document.documentElement).getPropertyValue('--muted')}" font-size="12" text-anchor="middle">Boost (bushels)</text>`;
+    chart.innerHTML = svg;
+  }
+
+  function updateOutputs(){
+    sizeOut.textContent = size.value;
+    adoptionOut.textContent = adoption.value + '%';
+    calculate();
+  }
+
+  size.addEventListener('input', updateOutputs);
+  adoption.addEventListener('input', updateOutputs);
+  crop.addEventListener('change', calculate);
+
+  copyBtn.addEventListener('click',()=>{
+    const txt = `Farm size: ${size.value} acres\nAI adoption: ${adoption.value}%\nCrop: ${crop.options[crop.selectedIndex].text}\nBase yield: ${baseYieldEl.textContent} bushels\nIncrease: ${increaseEl.textContent} bushels\nProfit: $${profitEl.textContent}`;
+    navigator.clipboard.writeText(txt).then(()=>alert('Result copied!'));
+  });
+
+  resetBtn.addEventListener('click',()=>{
+    size.value=50; adoption.value=30; crop.value='wheat';
+    updateOutputs();
+  });
+
+  saveBtn.addEventListener('click',()=>{
+    const state={size:size.value,adoption:adoption.value,crop:crop.value};
+    localStorage.setItem('farmCalcState',JSON.stringify(state));
+    alert('State saved');
+  });
+
+  exportBtn.addEventListener('click',()=>{
+    const rows=[
+      ['Parameter','Value'],
+      ['Farm size (acres)',size.value],
+      ['AI adoption (%)',adoption.value],
+      ['Crop',crop.options[crop.selectedIndex].text],
+      ['Base yield (bushels)',baseYieldEl.textContent],
+      ['Increase (bushels)',increaseEl.textContent],
+      ['Additional profit ($)',profitEl.textContent]
+    ];
+    const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='farm_calculation.csv';a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function loadState(){
+    const saved=localStorage.getItem('farmCalcState');
+    if(saved){
+      try{
+        const s=JSON.parse(saved);
+        if(s.size) size.value=s.size;
+        if(s.adoption) adoption.value=s.adoption;
+        if(s.crop) crop.value=s.crop;
+      }catch(e){}
+    }
+    updateOutputs();
+  }
+
+  // Initial render
+  loadState();
+})();
+</script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
