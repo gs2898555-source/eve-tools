@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyber Threat Matrix: AI Attack Surface Calculator</title>
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --accent-cyan: #38bdf8;
+            --accent-red: #f43f5e;
+            --accent-amber: #fbbf24;
+            --accent-green: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        header {
+            text-align: center;
+            padding: 16px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(244, 63, 94, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            line-height: 1.4;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        p.subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--accent-cyan);
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .btn-preset {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-preset.active {
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+            border-color: var(--accent-cyan);
+        }
+
+        .control-group {
+            margin-bottom: 14px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .label-row span:last-child {
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-cyan);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .metric-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--accent-red);
+            margin-top: 2px;
+        }
+
+        .metric-lbl {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+            border-color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        .btn-full {
+            grid-column: span 2;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent-green);
+            color: var(--bg-main);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .monetization-card {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(15, 23, 42, 0.9));
+            border: 1px solid var(--accent-cyan);
+            text-align: center;
+        }
+
+        .upi-box {
+            background: var(--bg-main);
+            border: 1px dashed var(--accent-cyan);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: var(--accent-cyan);
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <span class="badge">Threat Intelligence Matrix</span>
+            <h1>AI Attack Surface & Exposure Calculator</h1>
+            <p class="subtitle">Simulate global target impact vectors based on automated LLM spear-phishing parameters.</p>
+        </header>
+
+        <!-- Presets & Controls Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>Simulation Parameters</span>
+                <span id="riskLevelBadge" style="font-size: 0.75rem; color: var(--accent-red);">CRITICAL</span>
+            </div>
+
+            <div class="presets-grid">
+                <button class="btn-preset active" onclick="setPreset('global')">Global 290</button>
+                <button class="btn-preset" onclick="setPreset('gov')">Govt / Infra</button>
+                <button class="btn-preset" onclick="setPreset('stealth')">Stealth Mode</button>
+            </div>
+
+            <div class="control-group">
+                <div class="label-row">
+                    <span>Target Nodes</span>
+                    <span id="valTargets">290</span>
+                </div>
+                <input type="range" id="inputTargets" min="10" max="1000" value="290" oninput="updateSimulation()">
+            </div>
+
+            <div class="control-group" style="margin-top: 12px;">
+                <div class="label-row">
+                    <span>AI Model Efficiency</span>
+                    <span id="valEfficiency">85%</span>
+                </div>
+                <input type="range" id="inputEfficiency" min="10" max="100" value="85" oninput="updateSimulation()">
+            </div>
+
+            <div class="control-group" style="margin-top: 12px;">
+                <div class="label-row">
+                    <span>Automation Rate (API/hr)</span>
+                    <span id="valAutomation">500</span>
+                </div>
+                <input type="range" id="inputAutomation" min="50" max="2000" step="50" value="500" oninput="updateSimulation()">
+            </div>
+        </div>
+
+        <!-- Live Visualisation Card -->
+        <div class="card">
+            <div class="card-title">Impact Propagation Model</div>
+            <div class="chart-container">
+                <canvas id="impactCanvas"></canvas>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <div class="metric-lbl">Est. Breached</div>
+                    <div class="metric-val" id="metricBreached">246</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-lbl">Time to Impact</div>
+                    <div class="metric-val" id="metricTime">14m</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Utilities & Export Card -->
+        <div class="card">
+            <div class="card-title">Operations & Export</div>
+            <div class="action-grid">
+                <button class="btn btn-primary" onclick="copyReport()">📋 Copy Summary</button>
+                <button class="btn" onclick="resetDefaults()">🔄 Reset</button>
+                <button class="btn" onclick="saveState()">💾 Save State</button>
+                <button class="btn" onclick="exportCSV()">📥 Export CSV</button>
+            </div>
+        </div>
+
+        <!-- Conversion / UPI Monetization Funnel -->
+        <div class="card monetization-card">
+            <div class="card-title" style="justify-content: center; color: var(--accent-cyan);">Unlock Enterprise Defenses</div>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">
+                Support independent threat intel feeds & get full mitigation scripts instantly via secure gateway.
+            </p>
+            <button class="btn btn-primary btn-full" onclick="triggerUPI()">⚡ Instant Access via UPI (₹499)</button>
+            <div class="upi-box" id="upiDisplay" style="display:none;">
+                UPI ID: threatintel@ybl<br><small>Send ₹499 & auto-receive decryption keys</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toastMessage">Action completed successfully!</div>
+
+    <script>
+        // Canvas Setup
+        const canvas = document.getElementById('impactCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            drawChart();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // State variables
+        let state = {
+            targets: 290,
+            efficiency: 85,
+            automation: 500
+        };
+
+        function setPreset(type) {
+            document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if(type === 'global') {
+                state = { targets: 290, efficiency: 85, automation: 500 };
+            } else if(type === 'gov') {
+                state = { targets: 120, efficiency: 95, automation: 250 };
+            } else if(type === 'stealth') {
+                state = { targets: 450, efficiency: 60, automation: 1200 };
+            }
+
+            document.getElementById('inputTargets').value = state.targets;
+            document.getElementById('inputEfficiency').value = state.efficiency;
+            document.getElementById('inputAutomation').value = state.automation;
+            
+            updateSimulation();
+            showToast('Preset applied!');
+        }
+
+        function updateSimulation() {
+            state.targets = parseInt(document.getElementById('inputTargets').value);
+            state.efficiency = parseInt(document.getElementById('inputEfficiency').value);
+            state.automation = parseInt(document.getElementById('inputAutomation').value);
+
+            document.getElementById('valTargets').innerText = state.targets;
+            document.getElementById('valEfficiency').innerText = state.efficiency + '%';
+            document.getElementById('valAutomation').innerText = state.automation;
+
+            // Calculations
+            const breached = Math.round(state.targets * (state.efficiency / 100));
+            const timeVal = Math.max(2, Math.round(60 / (state.automation / 100)));
+            
+            document.getElementById('metricBreached').innerText = breached;
+            document.getElementById('metricTime').innerText = timeVal + 'm';
+
+            // Risk badge
+            const riskBadge = document.getElementById('riskLevelBadge');
+            if(state.efficiency > 80) {
+                riskBadge.innerText = 'CRITICAL';
+                riskBadge.style.color = 'var(--accent-red)';
+            } else if(state.efficiency > 50) {
+                riskBadge.innerText = 'ELEVATED';
+                riskBadge.style.color = 'var(--accent-amber)';
+            } else {
+                riskBadge.innerText = 'MODERATE';
+                riskBadge.style.color = 'var(--accent-green)';
+            }
+
+            drawChart();
+        }
+
+        function drawChart() {
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            
+            ctx.clearRect(0, 0, width, height);
+
+            // Generate synthetic wave data based on inputs
+            const points = 6;
+            const step = width / (points - 1);
+            const data = [];
+            
+            for(let i = 0; i < points; i++) {
+                let val = (state.targets * (state.efficiency / 100)) * (i / (points - 1));
+                val += Math.sin(i * 1.5) * (state.automation / 100);
+                data.push(Math.min(state.targets, Math.max(10, val)));
+            }
+
+            // Draw gradient area
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for(let i = 0; i < points; i++) {
+                const x = i * step;
+                const y = height - (data[i] / state.targets) * (height - 20) - 10;
+                if(i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+            gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw line
+            ctx.beginPath();
+            for(let i = 0; i < points; i++) {
+                const x = i * step;
+                const y = height - (data[i] / state.targets) * (height - 20) - 10;
+                if(i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Draw points
+            for(let i = 0; i < points; i++) {
+                const x = i * step;
+                const y = height - (data[i] / state.targets) * (height - 20) - 10;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#f43f5e';
+                ctx.fill();
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        function copyReport() {
+            const breached = document.getElementById('metricBreached').innerText;
+            const text = `[CYBER THREAT REPORT]\nTargets: ${state.targets}\nEfficiency: ${state.efficiency}%\nEstimated Breached Nodes: ${breached}`;
+            navigator.clipboard.writeText(text);
+            showToast('Summary copied to clipboard!');
+        }
+
+        function resetDefaults() {
+            state = { targets: 290, efficiency: 85, automation: 500 };
+            document.getElementById('inputTargets').value = state.targets;
+            document.getElementById('inputEfficiency').value = state.efficiency;
+            document.getElementById('inputAutomation').value = state.automation;
+            updateSimulation();
+            showToast('Reset to defaults.');
+        }
+
+        function saveState() {
+            localStorage.setItem('threatMatrixState', JSON.stringify(state));
+            showToast('State saved to localStorage!');
+        }
+
+        function exportCSV() {
+            const csvContent = "data:text/csv;charset=utf-8," + 
+                "Metric,Value\n" +
+                `Targets,${state.targets}\n` +
+                `Efficiency,${state.efficiency}%\n` +
+                `Automation,${state.automation}\n`;
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "threat_simulation_export.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV Exported!');
+        }
+
+        function triggerUPI() {
+            const upiBox = document.getElementById('upiDisplay');
+            upiBox.style.display = upiBox.style.display === 'none' ? 'block' : 'none';
+            if(upiBox.style.display === 'block') {
+                showToast('UPI Gateway Active');
+            }
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            const saved = localStorage.getItem('threatMatrixState');
+            if(saved) {
+                try {
+                    state = JSON.parse(saved);
+                    document.getElementById('inputTargets').value = state.targets;
+                    document.getElementById('inputEfficiency').value = state.efficiency;
+                    document.getElementById('inputAutomation').value = state.automation;
+                } catch(e) {}
+            }
+            resizeCanvas();
+            updateSimulation();
+        };
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
