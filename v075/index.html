@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Already over GTA VI? This free AI tool lets you make your own – Cost Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#070d19;
+  --card:#0f172a;
+  --accent:#38bdf8;
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:system-ui,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  padding:1rem;
+}
+h1{font-size:1.6rem;margin-bottom:.5rem;}
+h2{font-size:1.2rem;margin:1rem 0 .5rem;color:var(--accent);}
+.container{
+  max-width:420px;
+  margin:auto;
+}
+.card{
+  background:var(--card);
+  border-radius:8px;
+  padding:1rem;
+  margin-bottom:1rem;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);
+}
+label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:.9rem;
+  margin-top:.5rem;
+}
+input[type=range]{
+  width:100%;
+}
+select,button{
+  width:100%;
+  padding:.5rem;
+  margin-top:.5rem;
+  border:none;
+  border-radius:4px;
+  font-size:1rem;
+}
+button{
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+}
+button:hover{opacity:.9;}
+small{color:var(--muted);font-size:.8rem;}
+#chart{
+  width:100%;
+  height:180px;
+  background:#111;
+  border-radius:4px;
+}
+footer{
+  text-align:center;
+  font-size:.8rem;
+  color:var(--muted);
+  margin-top:2rem;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>AI Generation Cost Calculator</h1>
+    <p>Estimate the cost of generating your own GTA VI‑style content with free AI tools.</p>
+  </div>
+
+  <div class="card" id="controls">
+    <h2>Parameters</h2>
+    <label>
+      Prompt tokens: <span id="promptVal">500</span>
+    </label>
+    <input type="range" id="promptSlider" min="100" max="2000" step="10" value="500">
+    <label>
+      Desired output tokens: <span id="outputVal">1500</span>
+    </label>
+    <input type="range" id="outputSlider" min="100" max="5000" step="10" value="1500">
+    <label for="modelSelect">Model</label>
+    <select id="modelSelect">
+      <option value="gpt-3.5-turbo" data-prompt="0.002" data-output="0.002">gpt‑3.5‑turbo ($0.002 / 1k tokens)</option>
+      <option value="gpt-4" data-prompt="0.03" data-output="0.06">gpt‑4 ($0.03 prompt / $0.06 output per 1k)</option>
+    </select>
+  </div>
+
+  <div class="card" id="resultCard">
+    <h2>Estimated Cost</h2>
+    <p><strong>$<span id="costDisplay">0.00</span></strong></p>
+    <canvas id="chart"></canvas>
+    <button id="copyBtn">Copy cURL Command</button>
+    <button id="resetBtn">Reset to Defaults</button>
+    <button id="exportBtn">Export CSV</button>
+  </div>
+
+  <footer>© 2026 AI Tools Hub</footer>
+</div>
+
+<script>
+(() => {
+  const promptSlider = document.getElementById('promptSlider');
+  const outputSlider = document.getElementById('outputSlider');
+  const modelSelect = document.getElementById('modelSelect');
+  const promptVal = document.getElementById('promptVal');
+  const outputVal = document.getElementById('outputVal');
+  const costDisplay = document.getElementById('costDisplay');
+  const copyBtn = document.getElementById('copyBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+
+  const STORAGE_KEY = 'aiCostCalcState';
+
+  const defaults = {
+    prompt: 500,
+    output: 1500,
+    model: 'gpt-3.5-turbo'
+  };
+
+  function loadState(){
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){
+      try{
+        const obj = JSON.parse(saved);
+        promptSlider.value = obj.prompt||defaults.prompt;
+        outputSlider.value = obj.output||defaults.output;
+        modelSelect.value = obj.model||defaults.model;
+      }catch(e){}
+    }
+    updateAll();
+  }
+
+  function saveState(){
+    const state = {
+      prompt: +promptSlider.value,
+      output: +outputSlider.value,
+      model: modelSelect.value
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function formatNumber(num){
+    return num.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+
+  function calculateCost(){
+    const promptTokens = +promptSlider.value;
+    const outputTokens = +outputSlider.value;
+    const model = modelSelect.selectedOptions[0];
+    const promptRate = parseFloat(model.dataset.prompt);
+    const outputRate = parseFloat(model.dataset.output);
+    const cost = ((promptTokens/1000)*promptRate)+((outputTokens/1000)*outputRate);
+    return cost;
+  }
+
+  function updateDisplay(){
+    const cost = calculateCost();
+    costDisplay.textContent = formatNumber(cost);
+  }
+
+  function drawChart(){
+    const width = canvas.width = canvas.offsetWidth;
+    const height = canvas.height = canvas.offsetHeight;
+    ctx.clearRect(0,0,width,height);
+    // axes
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(40,10);
+    ctx.lineTo(40,height-30);
+    ctx.lineTo(width-10,height-30);
+    ctx.stroke();
+
+    // data line (output tokens vs cost)
+    const maxOutput = 5000;
+    const maxCost = calculateCostForOutput(maxOutput);
+    const steps = 50;
+    ctx.strokeStyle = varAccent();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(let i=0;i<=steps;i++){
+      const out = (i/steps)*maxOutput;
+      const cost = calculateCostForOutput(out);
+      const x = 40 + (out/maxOutput)*(width-50);
+      const y = height-30 - (cost/maxCost)*(height-40);
+      if(i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    // labels
+    ctx.fillStyle = varText();
+    ctx.font = '10px system-ui';
+    ctx.fillText('0',5,height-30);
+    ctx.fillText(maxCost.toFixed(2),5,15);
+    ctx.fillText('0',40,height-20);
+    ctx.fillText(maxOutput, width-30, height-20);
+  }
+
+  function calculateCostForOutput(outTokens){
+    const promptTokens = +promptSlider.value;
+    const model = modelSelect.selectedOptions[0];
+    const promptRate = parseFloat(model.dataset.prompt);
+    const outputRate = parseFloat(model.dataset.output);
+    return ((promptTokens/1000)*promptRate)+((outTokens/1000)*outputRate);
+  }
+
+  function varAccent(){return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();}
+  function varText(){return getComputedStyle(document.documentElement).getPropertyValue('--text').trim();}
+
+  function updateAll(){
+    promptVal.textContent = promptSlider.value;
+    outputVal.textContent = outputSlider.value;
+    updateDisplay();
+    drawChart();
+    saveState();
+  }
+
+  // Event listeners
+  [promptSlider,outputSlider,modelSelect].forEach(el=>el.addEventListener('input',updateAll));
+
+  copyBtn.addEventListener('click',()=>{
+    const promptTokens = +promptSlider.value;
+    const outputTokens = +outputSlider.value;
+    const model = modelSelect.value;
+    const cmd = `curl https://api.openai.com/v1/chat/completions \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"${model}","messages":[{"role":"user","content":"[YOUR PROMPT]"}],"max_tokens":${outputTokens}}'`;
+    navigator.clipboard.writeText(cmd).then(()=>alert('cURL command copied!'));
+  });
+
+  resetBtn.addEventListener('click',()=>{
+    promptSlider.value = defaults.prompt;
+    outputSlider.value = defaults.output;
+    modelSelect.value = defaults.model;
+    updateAll();
+  });
+
+  exportBtn.addEventListener('click',()=>{
+    const rows = [
+      ['Parameter','Value'],
+      ['Prompt Tokens',promptSlider.value],
+      ['Output Tokens',outputSlider.value],
+      ['Model',modelSelect.value],
+      ['Estimated Cost ($)',costDisplay.textContent]
+    ];
+    const csv = rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+    const blob = new Blob([csv],{type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url;
+    a.download='ai-cost-estimate.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Init
+  loadState();
+})();
+</script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
