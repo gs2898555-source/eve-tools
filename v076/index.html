@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Free AI Mastering — Interactive Web Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#070d19;
+  --card:#0f172a;
+  --accent:#38bdf8;
+  --text:#e2e8f0;
+  --muted:#64748b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:system-ui,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  padding:1rem;
+}
+h1{font-size:1.5rem;margin-bottom:0.5rem;color:var(--accent);}
+.container{
+  max-width:480px;
+  margin:0 auto;
+}
+.card{
+  background:var(--card);
+  border-radius:0.75rem;
+  padding:1rem;
+  margin-bottom:1rem;
+  backdrop-filter:blur(8px);
+}
+label{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:0.5rem;
+  font-size:0.9rem;
+  color:var(--muted);
+}
+input[type=range]{
+  width:100%;
+}
+input[type=number]{
+  width:70px;
+  background:var(--bg);
+  border:1px solid var(--muted);
+  color:var(--text);
+  border-radius:0.25rem;
+  padding:0.2rem 0.4rem;
+}
+button{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  border-radius:0.4rem;
+  padding:0.4rem 0.8rem;
+  cursor:pointer;
+  font-size:0.9rem;
+  margin-right:0.4rem;
+}
+button:hover{opacity:0.9;}
+button:disabled{opacity:0.5;cursor:not-allowed;}
+.flex{display:flex;align-items:center;gap:0.5rem;}
+.result{font-size:1.2rem;font-weight:600;color:var(--accent);margin:0.5rem 0;}
+canvas{width:100%;height:auto;background:#111;border-radius:0.5rem;}
+@media (max-width:360px){
+  h1{font-size:1.3rem;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Free AI Mastering</h1>
+  <div class="card">
+    <div class="flex" style="margin-bottom:0.5rem;">
+      <button id="preset-chatgpt">ChatGPT</button>
+      <button id="preset-gpt4">GPT‑4</button>
+      <button id="preset-custom">Custom</button>
+    </div>
+    <label>Tokens per request
+      <input type="range" id="tokens" min="100" max="4000" step="50" value="500">
+      <input type="number" id="tokensNum" min="100" max="4000" step="50" value="500">
+    </label>
+    <label>Requests per day
+      <input type="range" id="requests" min="1" max="5000" step="1" value="100">
+      <input type="number" id="requestsNum" min="1" max="5000" step="1" value="100">
+    </label>
+    <label>Price per 1k tokens (USD)
+      <input type="range" id="price" min="0.001" max="0.10" step="0.001" value="0.002">
+      <input type="number" id="priceNum" min="0.001" max="0.10" step="0.001" value="0.002">
+    </label>
+    <div class="result" id="dailyCost">$0.00 / day</div>
+    <div class="result" id="monthlyCost">$0.00 / month</div>
+    <div class="flex" style="margin-top:0.5rem;">
+      <button id="copyResult">Copy JSON</button>
+      <button id="reset">Reset</button>
+      <button id="save">Save</button>
+      <button id="exportCsv">Export CSV</button>
+      <button id="printPdf">Print PDF</button>
+    </div>
+  </div>
+  <div class="card">
+    <canvas id="chart" width="400" height="200"></canvas>
+  </div>
+</div>
+
+<script>
+(() => {
+  const tokens = document.getElementById('tokens');
+  const tokensNum = document.getElementById('tokensNum');
+  const requests = document.getElementById('requests');
+  const requestsNum = document.getElementById('requestsNum');
+  const price = document.getElementById('price');
+  const priceNum = document.getElementById('priceNum');
+  const dailyCostEl = document.getElementById('dailyCost');
+  const monthlyCostEl = document.getElementById('monthlyCost');
+  const copyBtn = document.getElementById('copyResult');
+  const resetBtn = document.getElementById('reset');
+  const saveBtn = document.getElementById('save');
+  const exportBtn = document.getElementById('exportCsv');
+  const printBtn = document.getElementById('printPdf');
+  const presetChat = document.getElementById('preset-chatgpt');
+  const presetGpt4 = document.getElementById('preset-gpt4');
+  const presetCustom = document.getElementById('preset-custom');
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+
+  const defaults = {tokens:500, requests:100, price:0.002};
+
+  function syncRangeAndNumber(rangeEl, numberEl){
+    rangeEl.addEventListener('input',()=>{numberEl.value=rangeEl.value;calc();});
+    numberEl.addEventListener('input',()=>{rangeEl.value=numberEl.value;calc();});
+  }
+  syncRangeAndNumber(tokens,tokensNum);
+  syncRangeAndNumber(requests,requestsNum);
+  syncRangeAndNumber(price,priceNum);
+
+  function calc(){
+    const t = parseFloat(tokens.value);
+    const r = parseFloat(requests.value);
+    const p = parseFloat(price.value);
+    const daily = (t/1000)*p*r;
+    const monthly = daily*30;
+    dailyCostEl.textContent = `$${daily.toFixed(4)} / day`;
+    monthlyCostEl.textContent = `$${monthly.toFixed(4)} / month`;
+    drawChart(daily);
+  }
+
+  function drawChart(dailyCost){
+    const days = 30;
+    const data = Array.from({length:days},(_,i)=>dailyCost);
+    const max = Math.max(...data);
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0,0,w,h);
+    const barWidth = w / days - 2;
+    data.forEach((val,i)=>{
+      const barHeight = (val/max)*h;
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(i*(barWidth+2), h-barHeight, barWidth, barHeight);
+    });
+    // axes
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(0,h);
+    ctx.lineTo(w,h);
+    ctx.stroke();
+  }
+
+  function copyJSON(){
+    const obj = {
+      tokens: parseInt(tokens.value),
+      requestsPerDay: parseInt(requests.value),
+      pricePerKTokensUSD: parseFloat(price.value)
+    };
+    navigator.clipboard.writeText(JSON.stringify(obj, null,2)).then(()=>{
+      alert('Configuration copied to clipboard');
+    });
+  }
+
+  function reset(){
+    tokens.value = defaults.tokens;
+    tokensNum.value = defaults.tokens;
+    requests.value = defaults.requests;
+    requestsNum.value = defaults.requests;
+    price.value = defaults.price;
+    priceNum.value = defaults.price;
+    calc();
+  }
+
+  function saveState(){
+    const state = {
+      tokens: tokens.value,
+      requests: requests.value,
+      price: price.value
+    };
+    localStorage.setItem('aiMasterState', JSON.stringify(state));
+    alert('State saved locally');
+  }
+
+  function loadState(){
+    const saved = localStorage.getItem('aiMasterState');
+    if(saved){
+      try{
+        const s = JSON.parse(saved);
+        tokens.value = s.tokens; tokensNum.value = s.tokens;
+        requests.value = s.requests; requestsNum.value = s.requests;
+        price.value = s.price; priceNum.value = s.price;
+      }catch(e){}
+    }
+    calc();
+  }
+
+  function exportCSV(){
+    const rows = [['Day','Cost USD']];
+    const daily = parseFloat(dailyCostEl.textContent.split(' ')[0].replace('$',''));
+    for(let i=1;i<=30;i++){
+      rows.push([i, daily.toFixed(4)]);
+    }
+    const csvContent = rows.map(e=>e.join(',')).join('\n');
+    const blob = new Blob([csvContent],{type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ai-cost-estimate.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function printPDF(){
+    window.print();
+  }
+
+  function setPreset(name){
+    if(name==='chatgpt'){
+      tokens.value = 500; tokensNum.value = 500;
+      requests.value = 100; requestsNum.value = 100;
+      price.value = 0.002; priceNum.value = 0.002;
+    }else if(name==='gpt4'){
+      tokens.value = 1500; tokensNum.value = 1500;
+      requests.value = 50; requestsNum.value = 50;
+      price.value = 0.03; priceNum.value = 0.03;
+    }else{
+      // custom -> defaults
+      reset();
+    }
+    calc();
+  }
+
+  // Event bindings
+  copyBtn.onclick = copyJSON;
+  resetBtn.onclick = reset;
+  saveBtn.onclick = saveState;
+  exportBtn.onclick = exportCSV;
+  printBtn.onclick = printPDF;
+  presetChat.onclick = ()=>setPreset('chatgpt');
+  presetGpt4.onclick = ()=>setPreset('gpt4');
+  presetCustom.onclick = ()=>setPreset('custom');
+
+  // Init
+  loadState();
+})();
+</script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
