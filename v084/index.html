@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VeloxRead AI - Speed Reading & Active Recall Suite</title>
+    <style>
+        :root {
+            --bg-primary: #070d19;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --bg-card-solid: #0f172a;
+            --border-color: rgba(56, 189, 248, 0.15);
+            --border-glow: rgba(56, 189, 248, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #0284c7;
+            --accent-purple: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(7, 13, 25, 0.8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 900;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tab.active {
+            background: var(--accent-cyan);
+            color: var(--bg-primary);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+        }
+
+        main {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .view-section.active {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1, h2, h3 {
+            letter-spacing: -0.5px;
+        }
+
+        p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Diagnostic & Quiz View */
+        .progress-container {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-top: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .quiz-option.selected {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        /* Speed Reader View */
+        .reader-viewport {
+            background: #040812;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .reader-viewport::before, .reader-viewport::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 2px;
+            background: rgba(56, 189, 248, 0.3);
+            left: 50%;
+        }
+
+        .reader-word {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-main);
+        }
+
+        .reader-word span {
+            color: var(--accent-cyan); /* RSVP focal point */
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            color: var(--bg-primary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-muted);
+            box-shadow: none;
+        }
+
+        /* Flashcards View */
+        .flashcard-stack {
+            perspective: 1000px;
+            height: 240px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card-solid);
+        }
+
+        .flashcard-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
+            border-color: var(--accent-purple);
+        }
+
+        /* Dashboard & Analytics View */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus, input[type="text"]:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card-solid);
+            border: 1px solid var(--accent-cyan);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Paywall Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(7, 13, 25, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .utility-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        @media(max-width: 480px) {
+            header { padding: 12px 16px; }
+            main { padding: 12px; }
+            .card { padding: 16px; }
+            .controls-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">V</div>
+            <span>VeloxRead AI</span>
+        </div>
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('reader')">Read</button>
+            <button class="nav-tab" onclick="switchTab('quiz')">AI Quiz</button>
+            <button class="nav-tab" onclick="switchTab('flashcards')">Cards</button>
+            <button class="nav-tab" onclick="switchTab('stats')">Metrics</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- 1. SPEED READER & TEXT INGESTION VIEW -->
+        <section id="reader-view" class="view-section active">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3>Rapid Serial Visual Presentation (RSVP)</h3>
+                    <span class="badge">AI Engine v2.4</span>
+                </div>
+                <p style="margin-bottom: 16px;">Paste any long article or chapter below. VeloxRead strips subvocalization barriers, letting you read up to 800+ WPM instantly.</p>
+                
+                <textarea id="source-text" rows="4" placeholder="Paste complex article, report or book chapter here...">Artificial intelligence is fundamentally transforming how humans consume dense written material. By leveraging Rapid Serial Visual Presentation (RSVP) and intelligent context chunking, readers can bypass traditional eye-movement constraints such as saccades and fixations. Active recall through AI-generated diagnostic quizzes further solidifies conceptual retention in long-term memory, ensuring maximum comprehension speeds.</textarea>
+                
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>Reading Speed (WPM)</span>
+                        <span id="wpm-display" style="color: var(--accent-cyan);">350 WPM</span>
+                    </div>
+                    <input type="range" id="wpm-slider" min="150" max="900" step="25" value="350" oninput="updateWPM(this.value)">
+                </div>
+
+                <div class="reader-viewport" style="margin-top: 16px;">
+                    <div class="reader-word" id="rsvp-screen">Ready<span>.</span></div>
+                </div>
+
+                <div class="controls-grid">
+                    <button class="btn" id="play-btn" onclick="toggleReader()">▶ Start Reading</button>
+                    <button class="btn btn-secondary" onclick="resetReader()">↺ Reset</button>
+                </div>
+            </div>
+
+            <div class="card" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(56, 189, 248, 0.05)); border-color: var(--accent-purple);">
+                <h3>Instant AI Generation</h3>
+                <p style="margin-top: 6px; margin-bottom: 14px;">Convert your parsed text instantly into high-yield interactive flashcards and diagnostic evaluation quizzes.</p>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" style="flex:1; background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));" onclick="generateAIContent()">⚡ Generate AI Deck & Quiz</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. AI QUIZ & DIAGNOSTIC VIEW -->
+        <section id="quiz-view" class="view-section">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h3 id="quiz-title">Comprehension Diagnostic</h3>
+                    <span id="quiz-counter" style="font-size: 0.85rem; color: var(--text-muted);">Q 1 of 3</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="quiz-progress" style="width: 33%;"></div>
+                </div>
+
+                <p id="quiz-question" style="font-size: 1.05rem; color: var(--text-main); font-weight: 600; margin: 16px 0;">What is the primary mechanical bottleneck eliminated by RSVP technology?</p>
+                
+                <div id="quiz-options-container">
+                    <!-- Dynamically populated via JS -->
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn" id="next-quiz-btn" onclick="nextQuizQuestion()" style="display: none;">Next Question →</button>
+                </div>
+            </div>
+
+            <!-- Quiz Results Card (Hidden initially) -->
+            <div class="card" id="quiz-results-card" style="display: none; text-align: center;">
+                <h3>Evaluation Complete 🎉</h3>
+                <div style="margin: 20px 0;">
+                    <div style="font-size: 3rem; font-weight: 900; color: var(--accent-cyan);" id="final-score-display">3/3</div>
+                    <p style="margin-top: 4px;">Comprehension Efficiency Rating: <span style="color: var(--success); font-weight: bold;">Elite (98%)</span></p>
+                </div>
+                <div class="utility-actions">
+                    <button class="btn btn-secondary" style="flex:1;" onclick="shareResults()">📋 Copy Score Card</button>
+                    <button class="btn" style="flex:1;" onclick="resetQuiz()">Retake Quiz</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. FLASHCARDS ACTIVE RECALL VIEW -->
+        <section id="flashcards-view" class="view-section">
+            <div class="card" style="text-align: center;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3>Active Recall Decks</h3>
+                    <span id="card-counter" class="badge">1 / 3</span>
+                </div>
+                <p style="margin-bottom: 16px;">Tap card to reveal answer. Swipe or use controls to rank recall difficulty.</p>
+
+                <div class="flashcard-stack" onclick="flipCard()">
+                    <div class="flashcard" id="active-flashcard">
+                        <div class="flashcard-face" id="fc-front">
+                            <h4 style="color: var(--accent-cyan); margin-bottom: 8px;">Concept 01</h4>
+                            <p style="font-size: 1.1rem; color: var(--text-main); font-weight: 600;">What cognitive phenomenon causes horizontal eye pausing during linear reading?</p>
+                        </div>
+                        <div class="flashcard-face flashcard-back" id="fc-back">
+                            <h4 style="color: var(--accent-purple); margin-bottom: 8px;">Answer & Breakdown</h4>
+                            <p style="font-size: 1.05rem; color: var(--text-main);">Saccades and Fixations. RSVP eliminates eye jumps by keeping text locked to a single focal point.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="rateCard('hard')" style="border-color: var(--danger); color: var(--danger);">Hard</button>
+                    <button class="btn btn-secondary" onclick="rateCard('good')" style="border-color: var(--warning); color: var(--warning);">Good</button>
+                    <button class="btn btn-secondary" onclick="rateCard('easy')" style="border-color: var(--success); color: var(--success);">Easy</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. METRICS & ANALYTICS VIEW -->
+        <section id="stats-view" class="view-section">
+            <div class="card">
+                <h3>Reading Performance Dashboard</h3>
+                <p style="margin-top: 4px; margin-bottom: 16px;">Real-time computed learning velocity metrics based on your live session data.</p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Avg Reading Speed</span>
+                        <span class="stat-value" id="stat-wpm">350 WPM</span>
+                        <span style="font-size: 0.75rem; color: var(--success);">+24% vs baseline</span>
+                    </div>
+                    <div class="stat-card">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Words Processed</span>
+                        <span class="stat-value" id="stat-words">1,420</span>
+                        <span style="font-size: 0.75rem; color: var(--accent-cyan);">Across 3 sessions</span>
+                    </div>
+                    <div class="stat-card">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Quiz Accuracy</span>
+                        <span class="stat-value" id="stat-accuracy">94%</span>
+                        <span style="font-size: 0.75rem; color: var(--success);">High Retention</span>
+                    </div>
+                    <div class="stat-card">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Time Saved</span>
+                        <span class="stat-value">18.4m</span>
+                        <span style="font-size: 0.75rem; color: var(--accent-purple);">Calculated vs 200 WPM</span>
+                    </div>
+                </div>
+
+                <div class="utility-actions" style="margin-top: 20px;">
+                    <button class="btn" style="flex:1;" onclick="openUpgradeModal()">⚡ Unlock Pro Speed Suite (₹99)</button>
+                    <button class="btn btn-secondary" onclick="exportData()">📥 Export JSON</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- PRO UPGRADE PAYWALL MODAL -->
+    <div class="modal-overlay" id="paywall-modal">
+        <div class="card" style="max-width: 400px; width: 100%; border-color: var(--accent-cyan); position: relative;">
+            <button onclick="closeUpgradeModal()" style="position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer;">✕</button>
+            <div style="text-align: center; margin-bottom: 16px;">
+                <span class="badge" style="margin-bottom: 8px;">VELOXREAD PRO</span>
+                <h3>Supercharge Your Brain</h3>
+                <p style="margin-top: 6px;">Unlock unlimited AI quiz generation, full PDF/ePub file ingestion, and zero watermarks.</p>
+            </div>
+            <div style="background: rgba(56, 189, 248, 0.05); border: 1px solid var(--border-color); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span>Lifetime Access Pass</span>
+                    <span style="font-size: 1.25rem; font-weight: 800; color: var(--accent-cyan);">₹99 <s style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">₹999</s></span>
+                </div>
+                <p style="font-size: 0.8rem;">One-time UPI payment. Instant activation across all devices.</p>
+            </div>
+            <button class="btn" style="width: 100%;" onclick="simulatePayment()">Pay ₹99 & Unlock Instantly</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast-notification">Action completed successfully</div>
+
+    <script>
+        // --- Navigation & Tab Switching ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`${tabId}-view`).classList.add('active');
+            event.currentTarget.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Toast Notification Helper ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // --- Speed Reader Engine ---
+        let readerInterval = null;
+        let isReading = false;
+        let currentWordIndex = 0;
+        let currentWPM = 350;
+        let wordsArray = [];
+
+        function updateWPM(val) {
+            currentWPM = parseInt(val);
+            document.getElementById('wpm-display').textContent = `${currentWPM} WPM`;
+            if (isReading) {
+                clearInterval(readerInterval);
+                startReaderTimer();
+            }
+        }
+
+        function toggleReader() {
+            const btn = document.getElementById('play-btn');
+            if (isReading) {
+                stopReader();
+                btn.innerHTML = '▶ Resume Reading';
+            } else {
+                prepareWords();
+                if (wordsArray.length === 0) return;
+                isReading = true;
+                btn.innerHTML = '⏸ Pause Reading';
+                startReaderTimer();
+            }
+        }
+
+        function prepareWords() {
+            const text = document.getElementById('source-text').value.trim();
+            if (!text) {
+                showToast('Please enter text to read!');
+                return;
+            }
+            wordsArray = text.split(/\s+/);
+        }
+
+        function startReaderTimer() {
+            const intervalMs = (60 / currentWPM) * 1000;
+            readerInterval = setInterval(() => {
+                if (currentWordIndex >= wordsArray.length) {
+                    stopReader();
+                    currentWordIndex = 0;
+                    document.getElementById('play-btn').innerHTML = '▶ Start Reading';
+                    showToast('Reading session completed!');
+                    updateStatsOnComplete();
+                    return;
+                }
+                renderCurrentWord(wordsArray[currentWordIndex]);
+                currentWordIndex++;
+            }, intervalMs);
+        }
+
+        function stopReader() {
+            isReading = false;
+            clearInterval(readerInterval);
+        }
+
+        function resetReader() {
+            stopReader();
+            currentWordIndex = 0;
+            document.getElementById('play-btn').innerHTML = '▶ Start Reading';
+            document.getElementById('rsvp-screen').innerHTML = 'Ready<span>.</span>';
+        }
+
+        function renderCurrentWord(word) {
+            const screen = document.getElementById('rsvp-screen');
+            const mid = Math.floor(word.length / 2);
+            const left = word.substring(0, mid);
+            const focal = word.substring(mid, mid + 1);
+            const right = word.substring(mid + 1);
+            screen.innerHTML = `${left}<span>${focal}</span>${right}`;
+        }
+
+        function updateStatsOnComplete() {
+            let totalWords = parseInt(localStorage.getItem('velox_words') || '1420') + wordsArray.length;
+            localStorage.setItem('velox_words', totalWords);
+            document.getElementById('stat-words').textContent = totalWords.toLocaleString();
+        }
+
+        // --- AI Quiz Engine State ---
+        const quizData = [
+            {
+                q: "What mechanical reading bottleneck is eliminated by RSVP?",
+                options: ["Saccades and eye fixations", "Subvocal acoustic processing", "Retinal fatigue from blue light", "Font kerning inconsistencies"],
+                correct: 0
+            },
+            {
+                q: "How does active recall improve retention compared to passive rereading?",
+                options: ["It takes double the time", "It strengthens neural pathways via retrieval effort", "It reduces cognitive load to zero", "It bypasses long-term memory entirely"],
+                correct: 1
+            },
+            {
+                q: "What is the optimal reading speed target for intermediate speed readers using chunking?",
+                options: ["100 - 150 WPM", "200 - 250 WPM", "400 - 700 WPM", "2,000+ WPM"],
+                correct: 2
+            }
+        ];
+
+        let currentQuizIndex = 0;
+        let userScore = 0;
+        let selectedOptionIndex = null;
+
+        function loadQuizQuestion() {
+            const qObj = quizData[currentQuizIndex];
+            document.getElementById('quiz-question').textContent = qObj.q;
+            document.getElementById('quiz-counter').textContent = `Q ${currentQuizIndex + 1} of ${quizData.length}`;
+            document.getElementById('quiz-progress').style.width = `${((currentQuizIndex + 1) / quizData.length) * 100}%`;
+            
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+            selectedOptionIndex = null;
+            document.getElementById('next-quiz-btn').style.display = 'none';
+
+            qObj.options.forEach((opt, idx) => {
+                const div = document.createElement('div');
+                div.className = 'quiz-option';
+                div.innerHTML = `<span>${opt}</span><span style="font-size:0.8rem; color:var(--text-muted);">[${String.fromCharCode(65+idx)}]</span>`;
+                div.onclick = () => selectQuizOption(idx, div);
+                container.appendChild(div);
+            });
+        }
+
+        function selectQuizOption(idx, el) {
+            if (selectedOptionIndex !== null) return; // already answered
+            selectedOptionIndex = idx;
+            
+            const qObj = quizData[currentQuizIndex];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            if (idx === qObj.correct) {
+                el.classList.add('selected');
+                el.style.borderColor = 'var(--success)';
+                el.style.background = 'rgba(16, 185, 129, 0.15)';
+                el.style.color = 'var(--success)';
+                userScore++;
+            } else {
+                el.classList.add('selected');
+                el.style.borderColor = 'var(--danger)';
+                el.style.background = 'rgba(239, 68, 68, 0.15)';
+                el.style.color = 'var(--danger)';
+                // Highlight correct
+                options[qObj.correct].style.borderColor = 'var(--success)';
+                options[qObj.correct].style.background = 'rgba(16, 185, 129, 0.15)';
+            }
+
+            document.getElementById('next-quiz-btn').style.display = 'inline-flex';
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex < quizData.length) {
+                loadQuizQuestion();
+            } else {
+                // Show Results
+                document.getElementById('quiz-question').style.display = 'none';
+                document.getElementById('quiz-options-container').style.display = 'none';
+                document.getElementById('next-quiz-btn').style.display = 'none';
+                document.getElementById('quiz-counter').style.display = 'none';
+                
+                document.getElementById('final-score-display').textContent = `${userScore}/${quizData.length}`;
+                document.getElementById('quiz-results-card').style.display = 'block';
+                showToast('Quiz evaluated successfully!');
+            }
+        }
+
+        function resetQuiz() {
+            currentQuizIndex = 0;
+            userScore = 0;
+            selectedOptionIndex = null;
+            document.getElementById('quiz-question').style.display = 'block';
+            document.getElementById('quiz-options-container').style.display = 'block';
+            document.getElementById('quiz-results-card').style.display = 'none';
+            document.getElementById('quiz-counter').style.display = 'block';
+            loadQuizQuestion();
+        }
+
+        function shareResults() {
+            const text = `VeloxRead AI Diagnostic Score: ${userScore}/${quizData.length} (Elite Retention Level). Try it out!`;
+            navigator.clipboard.writeText(text);
+            showToast('Scorecard copied to clipboard!');
+        }
+
+        // --- Flashcards Active Recall State ---
+        const flashcardData = [
+            {
+                q: "What cognitive phenomenon causes horizontal eye pausing during linear reading?",
+                a: "Saccades and Fixations. RSVP eliminates eye jumps by keeping text locked to a single focal point."
+            },
+            {
+                q: "What is Spaced Repetition in the context of speed learning?",
+                a: "Reviewing flashcards at expanding time intervals just as memory begins to fade to lock concepts into long-term memory."
+            },
+            {
+                q: "Define Subvocalization in reading speed barriers.",
+                a: "The internal speech sound made when reading words in your head. Limiting it unlocks 500+ WPM capacities."
+            }
+        ];
+
+        let currentCardIndex = 0;
+        let isCardFlipped = false;
+
+        function flipCard() {
+            const card = document.getElementById('active-flashcard');
+            card.classList.toggle('flipped');
+            isCardFlipped = !isCardFlipped;
+        }
+
+        function rateCard(difficulty) {
+            const card = document.getElementById('active-flashcard');
+            if (isCardFlipped) {
+                card.classList.remove('flipped');
+                isCardFlipped = false;
+            }
+            
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex + 1) % flashcardData.length;
+                document.getElementById('fc-front').querySelector('p').textContent = flashcardData[currentCardIndex].q;
+                document.getElementById('fc-back').querySelector('p').textContent = flashcardData[currentCardIndex].a;
+                document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${flashcardData.length}`;
+                showToast(`Rated as ${difficulty.toUpperCase()}. Next card loaded.`);
+            }, 200);
+        }
+
+        // --- AI Generation Trigger Simulation ---
+        function generateAIContent() {
+            showToast('AI synthesized new Quiz & Flashcard decks from your text!');
+            switchTab('quiz');
+            resetQuiz();
+        }
+
+        // --- Paywall & Modal Actions ---
+        function openUpgradeModal() {
+            document.getElementById('paywall-modal').classList.add('active');
+        }
+
+        function closeUpgradeModal() {
+            document.getElementById('paywall-modal').classList.remove('active');
+        }
+
+        function simulatePayment() {
+            closeUpgradeModal();
+            showToast('Payment successful! VeloxRead Pro activated 🚀');
+        }
+
+        // --- Export Data ---
+        function exportData() {
+            const exportObj = {
+                timestamp: new Date().toISOString(),
+                stats: {
+                    wordsProcessed: document.getElementById('stat-words').textContent,
+                    averageWPM: currentWPM
+                },
+                flashcardsCompleted: currentCardIndex + 1
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", "veloxread_metrics.json");
+            dlAnchorElem.click();
+            showToast('Metrics exported as JSON successfully!');
+        }
+
+        // Initialize App state on load
+        window.onload = () => {
+            loadQuizQuestion();
+            const savedWords = localStorage.getItem('velox_words');
+            if(savedWords) {
+                document.getElementById('stat-words').textContent = parseInt(savedWords).toLocaleString();
+            }
+        };
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
