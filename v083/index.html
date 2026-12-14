@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hebrew Manuscript AI Search Simulator & Estimator</title>
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-card: #0f172a;
+            --bg-card-hover: #1e293b;
+            --accent-cyan: #38bdf8;
+            --accent-blue: #0284c7;
+            --accent-gold: #fbbf24;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --danger: #f43f5e;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 40px;
+        }
+
+        header {
+            text-align: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 4px;
+            background: linear-gradient(to right, #f8fafc, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Input Controls */
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .label-row span:last-child {
+            color: var(--accent-cyan);
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Preset Buttons */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .preset-btn {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .preset-btn.active, .preset-btn:hover {
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+            border-color: var(--accent-cyan);
+        }
+
+        /* Dynamic Visual Output / Canvas */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Stats Grid Inside Results */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-box .val {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            font-family: monospace;
+        }
+
+        .stat-box .lbl {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            text-transform: uppercase;
+        }
+
+        /* High-CPM Ad / Promo Banner Slot */
+        .ad-banner {
+            background: linear-gradient(135deg, #1e1b4b, #0f172a);
+            border: 1px dashed var(--accent-gold);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+        }
+
+        .ad-banner span {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            font-size: 8px;
+            background: var(--border-color);
+            padding: 1px 4px;
+            border-radius: 4px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .ad-banner h4 {
+            font-size: 12px;
+            color: var(--accent-gold);
+            margin-bottom: 4px;
+        }
+
+        .ad-banner p {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .ad-banner a {
+            display: inline-block;
+            background: var(--accent-gold);
+            color: #000;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        /* Action Buttons */
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            background: var(--bg-card-hover);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--border-color);
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: var(--bg-main);
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-primary:hover {
+            background: #0ea5e9;
+        }
+
+        .btn-full {
+            grid-column: span 2;
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <span class="badge">AI Manuscript Hub v1.0</span>
+            <h1>3,000 Hebrew Manuscripts Search Simulator</h1>
+            <p class="subtitle">Real-time processing efficiency & archival discovery metrics</p>
+        </header>
+
+        <!-- Core Interactive Calculator / Above the fold -->
+        <section class="card">
+            <div class="card-title">
+                <span>Simulation Parameters</span>
+                <span id="preset-indicator" style="font-size: 10px; color: var(--text-muted);">Custom Mode</span>
+            </div>
+
+            <div class="input-group">
+                <div class="label-row">
+                    <span>Manuscripts Loaded</span>
+                    <span id="val-manuscripts">3,000</span>
+                </div>
+                <input type="range" id="range-manuscripts" min="500" max="3000" step="100" value="3000">
+            </div>
+
+            <div class="input-group">
+                <div class="label-row">
+                    <span>AI Handwriting Accuracy (OCR/HTR)</span>
+                    <span id="val-accuracy">94%</span>
+                </div>
+                <input type="range" id="range-accuracy" min="70" max="99" step="1" value="94">
+            </div>
+
+            <div class="input-group">
+                <div class="label-row">
+                    <span>Target Query Complexity</span>
+                    <span id="val-complexity">Medium</span>
+                </div>
+                <input type="range" id="range-complexity" min="1" max="3" step="1" value="2">
+            </div>
+
+            <div class="presets-grid" style="margin-top: 14px;">
+                <button class="preset-btn" onclick="setPreset('quick')">⚡ Quick Scan</button>
+                <button class="preset-btn active" onclick="setPreset('standard')">🏛️ Full 3k Archive</button>
+                <button class="preset-btn" onclick="setPreset('deep')">🔬 Deep Paleography</button>
+            </div>
+        </section>
+
+        <!-- Dynamic Visual Output (Canvas Chart) -->
+        <section class="card">
+            <div class="card-title">Search Yield vs. Manual Paleography Speed</div>
+            <div class="chart-container">
+                <canvas id="yieldChart"></canvas>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="val" id="stat-time">~1.4s</div>
+                    <div class="lbl">Query Latency</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="stat-matches">2,820</div>
+                    <div class="lbl">Verifiable Matches</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Targeted High-CPM Display Unit (Monetization funnel) -->
+        <div class="ad-banner">
+            <span>Sponsored</span>
+            <h4>Unlock Advanced Hebrew Paleography API</h4>
+            <p>Direct integration for academic institutions & researchers. Bypass rate limits instantly.</p>
+            <a href="#upgrade" onclick="triggerUpgrade(event)">Get Access — $4.99/mo</a>
+        </div>
+
+        <!-- Utility Action Buttons -->
+        <div class="action-row">
+            <button class="btn" onclick="resetDefaults()">🔄 Reset</button>
+            <button class="btn" onclick="saveState()">💾 Save State</button>
+            <button class="btn btn-primary btn-full" onclick="copyResults()">📋 Copy Search Report</button>
+            <button class="btn btn-full" onclick="exportCSV()">📥 Export Dataset Summary (CSV)</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">Action completed successfully!</div>
+
+    <script>
+        // DOM Elements
+        const rangeManuscripts = document.getElementById('range-manuscripts');
+        const rangeAccuracy = document.getElementById('range-accuracy');
+        const rangeComplexity = document.getElementById('range-complexity');
+
+        const valManuscripts = document.getElementById('val-manuscripts');
+        const valAccuracy = document.getElementById('val-accuracy');
+        const valComplexity = document.getElementById('val-complexity');
+
+        const statTime = document.getElementById('stat-time');
+        const statMatches = document.getElementById('stat-matches');
+        const presetIndicator = document.getElementById('preset-indicator');
+        const toast = document.getElementById('toast');
+
+        const canvas = document.getElementById('yieldChart');
+        const ctx = canvas.getContext('2d');
+
+        // Complexity mapping text
+        const complexityMap = { "1": "Low (Standard Print)", "2": "Medium (Cursive/Rashi)", "3": "High (Moorish/Damascus)" };
+
+        function updateCalculations() {
+            const man = parseInt(rangeManuscripts.value);
+            const acc = parseInt(rangeAccuracy.value);
+            const comp = parseInt(rangeComplexity.value);
+
+            // Update label displays
+            valManuscripts.textContent = man.toLocaleString();
+            valAccuracy.textContent = acc + '%';
+            valComplexity.textContent = complexityMap[rangeComplexity.value].split(' ')[0];
+
+            // Formula derivations
+            const latency = ((man / 1000) * (comp * 0.4) * (101 - acc) * 0.05).toFixed(2);
+            const matches = Math.round(man * (acc / 100) * (1 - (comp * 0.08)) );
+
+            statTime.textContent = '~' + latency + 's';
+            statMatches.textContent = matches.toLocaleString();
+
+            drawChart(man, acc, matches);
+        }
+
+        function drawChart(man, acc, matches) {
+            // High-DPI canvas handling
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            ctx.clearRect(0, 0, rect.width, rect.height);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            // Draw baseline comparison bars: Manual vs AI Tool
+            const manualSpeedDays = Math.round(man * 1.5); // Manual paleography estimation in days
+            const aiSpeedSeconds = Math.round((man / 3000) * 12); // AI conversion time equivalent
+
+            const maxVal = Math.max(manualSpeedDays, 100);
+            
+            // Bar 1: Manual Processing Time (Days equivalent scaled)
+            const bar1Height = (manualSpeedDays / maxVal) * (height - 40);
+            // Bar 2: AI Processing Time (Seconds scaled down for visual contrast)
+            const bar2Height = Math.max(15, (aiSpeedSeconds / maxVal) * (height - 40));
+
+            // Background grid lines
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 4; i++) {
+                let y = (height / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Draw AI Bar (Cyan)
+            ctx.fillStyle = '#38bdf8';
+            roundRect(ctx, width * 0.25 - 25, height - bar2Height - 20, 50, bar2Height, 6, true, false);
+
+            // Draw Manual Bar (Muted slate)
+            ctx.fillStyle = '#475569';
+            roundRect(ctx, width * 0.75 - 25, height - bar1Height - 20, 50, bar1Height, 6, true, false);
+
+            // Labels
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('AI Tool (' + aiSpeedSeconds + 's)', width * 0.25, height - 5);
+            ctx.fillText('Manual (~' + manualSpeedDays + 'd)', width * 0.75, height - 5);
+        }
+
+        // Helper for rounded rects on canvas
+        function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+            if (typeof stroke === 'undefined') { stroke = true; }
+            if (typeof radius === 'undefined') { radius = 5; }
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fill) { ctx.fill(); }
+            if (stroke) { ctx.stroke(); }
+        }
+
+        // Preset Configurations
+        function setPreset(type) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            
+            if (type === 'quick') {
+                rangeManuscripts.value = 1000;
+                rangeAccuracy.value = 88;
+                rangeComplexity.value = 1;
+                presetIndicator.textContent = 'Quick Scan Preset';
+                event.target.classList.add('active');
+            } else if (type === 'standard') {
+                rangeManuscripts.value = 3000;
+                rangeAccuracy.value = 94;
+                rangeComplexity.value = 2;
+                presetIndicator.textContent = 'Full Archive Preset';
+                event.target.classList.add('active');
+            } else if (type === 'deep') {
+                rangeManuscripts.value = 3000;
+                rangeAccuracy.value = 98;
+                rangeComplexity.value = 3;
+                presetIndicator.textContent = 'Deep Paleography Preset';
+                event.target.classList.add('active');
+            }
+            updateCalculations();
+        }
+
+        // Utility Actions
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function resetDefaults() {
+            rangeManuscripts.value = 3000;
+            rangeAccuracy.value = 94;
+            rangeComplexity.value = 2;
+            presetIndicator.textContent = 'Custom Mode';
+            document.querySelectorAll('.preset-btn')[1].classList.add('active');
+            updateCalculations();
+            showToast('Reset to default values');
+        }
+
+        function saveState() {
+            const state = {
+                manuscripts: rangeManuscripts.value,
+                accuracy: rangeAccuracy.value,
+                complexity: rangeComplexity.value
+            };
+            localStorage.setItem('hebrew_ai_state', JSON.stringify(state));
+            showToast('State successfully saved!');
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('hebrew_ai_state');
+            if (saved) {
+                const state = JSON.parse(saved);
+                rangeManuscripts.value = state.manuscripts;
+                rangeAccuracy.value = state.accuracy;
+                rangeComplexity.value = state.complexity;
+                updateCalculations();
+            }
+        }
+
+        function copyResults() {
+            const report = `Hebrew AI Search Simulation Report:\n- Manuscripts: ${rangeManuscripts.value}\n- Accuracy: ${rangeAccuracy.value}%\n- Est. Matches: ${statMatches.textContent}\n- Query Latency: ${statTime.textContent}`;
+            navigator.clipboard.writeText(report).then(() => {
+                showToast('Report copied to clipboard!');
+            });
+        }
+
+        function exportCSV() {
+            const csvContent = "data:text/csv;charset=utf-8," + 
+                "Parameter,Value\n" +
+                "Manuscripts," + rangeManuscripts.value + "\n" +
+                "Accuracy," + rangeAccuracy.value + "%\n" +
+                "Complexity," + rangeComplexity.value + "\n" +
+                "Estimated Latency," + statTime.textContent + "\n" +
+                "Verifiable Matches," + statMatches.textContent;
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "hebrew_ai_search_simulation.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('CSV dataset exported!');
+        }
+
+        function triggerUpgrade(e) {
+            e.preventDefault();
+            showToast('Redirecting to secure API gateway...');
+        }
+
+        // Event Listeners
+        rangeManuscripts.addEventListener('input', () => { presetIndicator.textContent = 'Custom Mode'; updateCalculations(); });
+        rangeAccuracy.addEventListener('input', () => { presetIndicator.textContent = 'Custom Mode'; updateCalculations(); });
+        rangeComplexity.addEventListener('input', () => { presetIndicator.textContent = 'Custom Mode'; updateCalculations(); });
+
+        window.addEventListener('resize', () => {
+            updateCalculations();
+        });
+
+        // Init on load
+        loadState();
+        updateCalculations();
+    </script>
+
+<script data-goatcounter="https://evetools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
